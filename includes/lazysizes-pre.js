@@ -12,7 +12,6 @@ if (typeof eio_lazy_vars === 'undefined'){
 	eio_lazy_vars = {
 		bg_min_dpr: 1.1,
 		exactdn_domain: '.exactdn.com',
-		safe_domains: [],
 		skip_autoscale: 0,
 		threshold: 0,
 		use_dpr: 0,

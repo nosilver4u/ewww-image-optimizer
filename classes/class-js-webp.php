@@ -539,19 +539,18 @@ class JS_Webp extends Page_Parser {
 						$image_tag->set_attribute( 'class', 'ewww_webp_lazy_load', true );
 						$buffer = \str_replace( $image, $image_tag->html, $buffer );
 					}
-				} elseif ( ! empty( $file ) && \strpos( $image, 'data-lazysrc=' ) && \strpos( $image, '/essential-grid' ) ) {
+				} elseif ( ! empty( $file ) && $image_tag->get_attribute( 'data-lazysrc' ) && \str_contains( $image, '/essential-grid' ) ) {
 					// Essential Grid.
-					$new_image = $image;
-					$real_url  = $this->get_attribute( $new_image, 'data-lazysrc' );
+					$real_url = $image_tag->get_attribute( 'data-lazysrc' );
 					$this->debug_message( "checking webp for EG Lazy Load data-lazysrc: $real_url" );
 					$validated_real_path = $this->validate_image_url( $real_url );
 					if ( $validated_real_path ) {
 						$this->debug_message( "found webp for Lazy Load: $real_url" );
-						$this->set_attribute( $new_image, 'data-lazysrc-webp', $this->generate_url( $real_url, $validated_real_path ) );
+						$image_tag->set_attribute( 'data-lazysrc-webp', $this->generate_url( $real_url, $validated_real_path ) );
 					}
-					if ( $new_image !== $image ) {
-						$this->set_attribute( $new_image, 'class', $this->get_attribute( $new_image, 'class' ) . ' ewww_webp_lazy_load', true );
-						$buffer = \str_replace( $image, $new_image, $buffer );
+					if ( $image_tag->html !== $image ) {
+						$image_tag->set_attribute( 'class', 'ewww_webp_lazy_load', true );
+						$buffer = \str_replace( $image, $image_tag->html, $buffer );
 					}
 				} elseif ( empty( $file ) && $image_tag->get_attribute( 'data-src' ) && $image_tag->get_attribute( 'data-srcset' ) && $image_tag->attribute_contains( 'class', 'lazyload' ) ) {
 					$this->debug_message( 'found img without src' );

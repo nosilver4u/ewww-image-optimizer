@@ -189,12 +189,13 @@ class Page_Parser extends Base {
 		}
 		$links = $this->get_elements_from_html( $content, 'link' );
 		foreach ( $links as $link ) {
-			if ( 'preload' === $this->get_attribute( $link, 'rel' ) && 'image' === $this->get_attribute( $link, 'as' ) ) {
-				$url = $this->get_attribute( $link, 'href' );
+			$link_tag = new HTML_Tag( $link );
+			if ( 'preload' === $link_tag->get_attribute( 'rel' ) && 'image' === $link_tag->get_attribute( 'as' ) ) {
+				$url = $link_tag->get_attribute( 'href' );
 				if ( $url ) {
 					$this->debug_message( "found preload for $url" );
 					$path   = $this->parse_url( $url, PHP_URL_PATH );
-					$srcset = $this->get_attribute( $link, 'imagesrcset' );
+					$srcset = $link_tag->get_attribute( 'imagesrcset' );
 					if ( $path ) {
 						$this->debug_message( "parsed it down to $path" );
 						$this->preload_images[] = array(
@@ -317,71 +318,6 @@ class Page_Parser extends Base {
 	}
 
 	/**
-	 * Get the width from an image element.
-	 *
-	 * @param string $img The full image element.
-	 * @return string The width found or an empty string.
-	 */
-	public function get_img_style_width( $img ) {
-		// Check for an inline max-width directive.
-		$style = $this->get_attribute( $img, 'style' );
-		if ( $style && \preg_match( '#max-width:\s?(\d+)px#', $style, $max_width_string ) ) {
-			if ( ! empty( $max_width_string[1] ) && \is_numeric( $max_width_string[1] ) ) {
-				return (int) $max_width_string[1];
-			}
-		} elseif ( $style && \preg_match( '#width:\s?(\d+)px#', $style, $width_string ) ) {
-			if ( ! empty( $width_string[1] ) && \is_numeric( $width_string[1] ) ) {
-				return (int) $width_string[1];
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Get the height from an image element.
-	 *
-	 * @param string $img The full image element.
-	 * @return string The height found or an empty string.
-	 */
-	public function get_img_style_height( $img ) {
-		// Then check for an inline max-height directive.
-		$style = $this->get_attribute( $img, 'style' );
-		if ( $style && \preg_match( '#max-height:\s?(\d+)px#', $style, $max_height_string ) ) {
-			if ( ! empty( $max_height_string[1] ) && \is_numeric( $max_height_string[1] ) ) {
-				return (int) $max_height_string[1];
-			}
-		} elseif ( $style && \preg_match( '#height:\s?(\d+)px#', $style, $height_string ) ) {
-			if ( ! empty( $height_string[1] ) && \is_numeric( $height_string[1] ) ) {
-				return (int) $height_string[1];
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Get an attribute from an HTML element.
-	 *
-	 * @param string $element The HTML element to parse.
-	 * @param string $name The name of the attribute to search for.
-	 * @return string The value of the attribute, or an empty string if not found.
-	 */
-	public function get_attribute( $element, $name ) {
-		// Don't forget, back references cannot be used in character classes.
-		if ( \preg_match( '#\s' . $name . '\s*=\s*("|\')((?!\1).+?)\1#is', $element, $attr_matches ) ) {
-			if ( ! empty( $attr_matches[2] ) ) {
-				return $attr_matches[2];
-			}
-		}
-		// If there were not any matches with quotes, look for unquoted attributes, no spaces or quotes allowed.
-		if ( \preg_match( '#\s' . $name . '\s*=\s*([^"\'][^\s>]+)#is', $element, $attr_matches ) ) {
-			if ( ! empty( $attr_matches[1] ) ) {
-				return $attr_matches[1];
-			}
-		}
-		return '';
-	}
-
-	/**
 	 * Get CSS background-image URLs.
 	 *
 	 * @param string $attribute An element's style attribute. Do not pass a full HTML element.
@@ -417,63 +353,6 @@ class Page_Parser extends Base {
 			}
 		}
 		return array();
-	}
-
-	/**
-	 * Set an attribute on an HTML element.
-	 *
-	 * @param string $element The HTML element to modify. Passed by reference.
-	 * @param string $name The name of the attribute to set.
-	 * @param string $value The value of the attribute to set.
-	 * @param bool   $replace Default false. True to replace, false to append.
-	 */
-	public function set_attribute( &$element, $name, $value, $replace = false ) {
-		if ( 'class' === $name ) {
-			$element = \preg_replace( "#\s$name\s+([^=])#", ' $1', $element );
-		}
-		// Remove empty attributes first.
-		$element = \preg_replace( "#\s$name=\"\"#", ' ', $element );
-		// Remove/escape double-quotes with the encoded version, so that we can safely enclose the value in double-quotes.
-		$value = \str_replace( '"', '&#34;', $value );
-		$value = \trim( $value );
-		if ( $replace ) {
-			// Don't forget, back references cannot be used in character classes.
-			$new_element = \preg_replace( '#\s' . $name . '\s*=\s*("|\')(?!\1).*?\1#is', $this->esc_preg_replacement( ' ' . $name . '="' . $value . '"' ), $element );
-			if ( \str_contains( $new_element, "$name=" ) && $new_element !== $element ) {
-				$element = $new_element;
-				return;
-			}
-			// Purge un-quoted attribute patterns, so the new value can be inserted further down.
-			$new_element = \preg_replace( '#\s' . $name . '\s*=\s*[^"\'][^\s>]+#is', ' ', $element );
-			// But if we couldn't purge the attribute, then bail out.
-			if ( \preg_match( '#\s' . $name . '\s*=\s*#', $new_element ) && $new_element === $element ) {
-				$this->debug_message( "$name replacement failed, still exists in $element" );
-				return;
-			}
-			$element = $new_element;
-		}
-		$closing = ' />';
-		if ( false === \strpos( $element, '/>' ) ) {
-			$closing = '>';
-		}
-		if ( false === \strpos( $value, '"' ) ) { // This should always be true, since we escape double-quotes above.
-			$element = \rtrim( $element, $closing ) . " $name=\"$value\"$closing";
-			return;
-		}
-		// If we get here, something is kind of weird, since double-quotes were supposed to be escaped.
-		$element = \rtrim( $element, $closing ) . " $name='$value'$closing";
-	}
-
-	/**
-	 * Remove an attribute from an HTML element.
-	 *
-	 * @param string $element The HTML element to modify. Passed by reference.
-	 * @param string $name The name of the attribute to remove.
-	 */
-	public function remove_attribute( &$element, $name ) {
-		// Don't forget, back references cannot be used in character classes.
-		$element = \preg_replace( '#\s' . $name . '\s*=\s*("|\')(?!\1).+?\1#is', ' ', $element );
-		$element = \preg_replace( '#\s' . $name . '\s*=\s*[^"\'][^\s>]+#is', ' ', $element );
 	}
 
 	/**

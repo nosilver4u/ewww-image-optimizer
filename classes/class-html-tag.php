@@ -103,7 +103,7 @@ class HTML_Tag extends Base {
 		}
 		$leftovers = \preg_replace( '/^<(\w+)/', '', $this->html );
 		$this->debug_message( "parsing {$this->name} tag for attributes" );
-		if ( \preg_match_all( '#(?P<space>\s)(?P<full>(?P<name>[\w-]+)\s*=\s*("|\')(?P<value>(?!\4).+?)?\4)#s', $this->html, $attr_matches, PREG_OFFSET_CAPTURE ) ) {
+		if ( \preg_match_all( '#(?P<space>\s)(?P<full>(?P<name>[^=\s\/>"\']+)\s*=\s*("|\')(?P<value>(?!\4).+?)?\4)#s', $this->html, $attr_matches, PREG_OFFSET_CAPTURE ) ) {
 			if ( ! empty( $attr_matches['full'] ) && ! empty( $attr_matches['name'] ) && isset( $attr_matches['value'] ) ) {
 				foreach ( $attr_matches['full'] as $key => $full_match ) {
 					if ( empty( $attr_matches['name'][ $key ][0] ) ) {
@@ -156,7 +156,7 @@ class HTML_Tag extends Base {
 			return;
 		}
 		$this->debug_message( "checking '$fragment' for unquoted attributes" );
-		if ( \preg_match_all( '#(?P<space>\s)(?P<full>(?P<name>[\w-]+)(?:\s*=\s*(?P<value>[^"\'`=<>\s]+))?)#s', $fragment, $attr_matches, PREG_OFFSET_CAPTURE ) ) {
+		if ( \preg_match_all( '#(?P<space>\s)(?P<full>(?P<name>[^=\s\/>"\']+]+)(?:\s*=\s*(?P<value>[^"\'`=<>\s]+))?)#s', $fragment, $attr_matches, PREG_OFFSET_CAPTURE ) ) {
 			if ( ! empty( $attr_matches['full'] ) && ! empty( $attr_matches['name'] ) ) {
 				foreach ( $attr_matches['full'] as $key => $full_match ) {
 					if ( empty( $attr_matches['name'][ $key ][0] ) ) {
@@ -269,6 +269,9 @@ class HTML_Tag extends Base {
 		$value = \str_replace( '"', '&#34;', $value );
 		$value = \trim( $value );
 		if ( isset( $this->attributes[ $name ] ) ) {
+			if ( empty( $this->attributes[ $name ]['position'] ) || empty( $this->attributes[ $name ]['length'] ) ) {
+				return;
+			}
 			if ( $append && ! empty( $this->attributes[ $name ]['value'] ) ) {
 				$value = $this->attributes[ $name ]['value'] . ' ' . $value;
 			}
@@ -276,14 +279,25 @@ class HTML_Tag extends Base {
 			if ( isset( $this->attributes[ $name ]['space'] ) && \is_string( $this->attributes[ $name ]['space'] ) && \strlen( $this->attributes[ $name ]['space'] ) > 0 ) {
 				$spacer = $this->attributes[ $name ]['space'];
 			}
-			// Update the source with the new attribute & value.
-			$this->html = \str_replace( $spacer . $this->attributes[ $name ]['full'], " $name=\"$value\"", $this->html );
+			$spacer_offset = \strlen( $spacer );
+			$attr_pos      = $this->attributes[ $name ]['position'];
+			$new_attribute = "$name=\"$value\"";
+			$position_diff = \strlen( $new_attribute ) - $this->attributes[ $name ]['length'];
+			foreach ( $this->attributes as $key => $attr ) {
+				if ( $attr['position'] > $attr_pos ) {
+					$this->attributes[ $key ]['position'] += $position_diff;
+				}
+			}
+			// Update the source with the new attribute & value. Use position and length of attribute to positionally replace rather than a blind str_replace().
+			$this->html = \substr( $this->html, 0, $this->attributes[ $name ]['position'] - $spacer_offset ) . " $new_attribute" . \substr( $this->html, $this->attributes[ $name ]['position'] + $this->attributes[ $name ]['length'] );
 		} else {
 			$closing = ' />';
 			if ( ! \str_ends_with( $this->html, '/>' ) ) {
 				$closing = '>';
 			}
-			$this->html = \rtrim( $this->html, $closing ) . " $name=\"$value\"$closing";
+			$trimmed_html                          = \rtrim( $this->html, $closing );
+			$this->attributes[ $name ]['position'] = \strlen( $trimmed_html );
+			$this->html                            = $trimmed_html . " $name=\"$value\"$closing";
 		}
 		$this->attributes[ $name ]['value']  = $value;
 		$this->attributes[ $name ]['full']   = $name . '="' . $value . '"';
@@ -307,6 +321,11 @@ class HTML_Tag extends Base {
 		}
 		// Remove the attribute from the tag HTML.
 		$this->html = \str_replace( $spacer . $this->attributes[ $name ]['full'], '', $this->html );
+		foreach ( $this->attributes as $key => $attr ) {
+			if ( $attr['position'] > $this->attributes[ $name ]['position'] ) {
+				$this->attributes[ $key ]['position'] -= \strlen( $spacer . $this->attributes[ $name ]['full'] );
+			}
+		}
 		// Lastly, forget this attr ever existed.
 		unset( $this->attributes[ $name ] );
 	}

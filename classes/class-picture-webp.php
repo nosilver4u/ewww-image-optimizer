@@ -365,7 +365,7 @@ class Picture_Webp extends Page_Parser {
 						} elseif ( ! $source_tag->get_attribute( $srcset_attr_name ) && $source_tag->get_attribute( 'data-srcset' ) ) {
 							$srcset_attr_name = 'data-srcset';
 						}
-						$srcset = $this->get_attribute( $source, $srcset_attr_name );
+						$srcset = $source_tag->get_attribute( $srcset_attr_name );
 						if ( $srcset ) {
 							$srcset_webp = $this->srcset_replace( $srcset );
 							if ( $srcset_webp ) {

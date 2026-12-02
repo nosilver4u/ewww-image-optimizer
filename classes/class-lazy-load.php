@@ -1674,18 +1674,12 @@ class Lazy_Load extends Page_Parser {
 		}
 		$plugin_file = \constant( \strtoupper( $this->prefix ) . 'PLUGIN_FILE' );
 		\wp_enqueue_script( 'eio-lazy-load-pre', \plugins_url( '/includes/lazysizes-pre.js', $plugin_file ), array(), $this->version, $in_footer );
-		\wp_enqueue_script( 'eio-lazy-load-uvh', \plugins_url( '/includes/ls.unveilhooks.js', $plugin_file ), array(), $this->version, $in_footer );
 		\wp_enqueue_script( 'eio-lazy-load-post', \plugins_url( '/includes/lazysizes-post.js', $plugin_file ), array(), $this->version, $in_footer );
 		\wp_enqueue_script( 'eio-lazy-load', \plugins_url( '/includes/lazysizes.js', $plugin_file ), array(), $this->version, $in_footer );
 		if ( \defined( \strtoupper( $this->prefix ) . 'LAZY_PRINT' ) && \constant( \strtoupper( $this->prefix ) . 'LAZY_PRINT' ) ) {
 			\wp_enqueue_script( 'eio-lazy-load-print', \plugins_url( '/includes/ls.print.js', $plugin_file ), array(), $this->version, $in_footer );
 		}
-		$threshold  = \defined( 'EIO_LL_THRESHOLD' ) && EIO_LL_THRESHOLD ? EIO_LL_THRESHOLD : 0;
-		$safe_paths = array(
-			$this->parse_url( \plugins_url(), PHP_URL_PATH ),
-			$this->parse_url( \get_theme_root_uri(), PHP_URL_PATH ),
-			$this->parse_url( \includes_url(), PHP_URL_PATH ),
-		);
+		$threshold = \defined( 'EIO_LL_THRESHOLD' ) && EIO_LL_THRESHOLD ? EIO_LL_THRESHOLD : 0;
 		\wp_add_inline_script(
 			'eio-lazy-load-pre',
 			'const eio_lazy_vars = ' .
@@ -1693,8 +1687,6 @@ class Lazy_Load extends Page_Parser {
 					array(
 						'bg_min_dpr'     => ( \defined( 'EIO_LL_BG_MIN_DPR' ) && EIO_LL_BG_MIN_DPR ? EIO_LL_BG_MIN_DPR : 1.1 ),
 						'exactdn_domain' => ( $this->parsing_exactdn ? $this->exactdn_domain : '' ),
-						'safe_paths'     => \apply_filters( 'eio_lazy_safe_paths', $safe_paths ),
-						'safe_domains'   => \apply_filters( 'eio_lazy_safe_domains', $this->allowed_domains ),
 						'skip_autoscale' => ( \defined( 'EIO_LL_AUTOSCALE' ) && ! EIO_LL_AUTOSCALE ? 1 : 0 ),
 						'threshold'      => (int) $threshold > 50 ? (int) $threshold : 0,
 						'use_dpr'        => (int) $this->get_option( 'exactdn_hidpi' ),
@@ -1729,12 +1721,7 @@ class Lazy_Load extends Page_Parser {
 		if ( \defined( \strtoupper( $this->prefix ) . 'LAZY_PRINT' ) && \constant( \strtoupper( $this->prefix ) . 'LAZY_PRINT' ) ) {
 			\wp_enqueue_script( 'eio-lazy-load-print', \plugins_url( '/includes/ls.print.min.js', $plugin_file ), array(), $this->version, $in_footer );
 		}
-		$threshold  = \defined( 'EIO_LL_THRESHOLD' ) && EIO_LL_THRESHOLD ? EIO_LL_THRESHOLD : 0;
-		$safe_paths = array(
-			$this->parse_url( \plugins_url(), PHP_URL_PATH ),
-			$this->parse_url( \get_theme_root_uri(), PHP_URL_PATH ),
-			$this->parse_url( \includes_url(), PHP_URL_PATH ),
-		);
+		$threshold = \defined( 'EIO_LL_THRESHOLD' ) && EIO_LL_THRESHOLD ? EIO_LL_THRESHOLD : 0;
 		\wp_add_inline_script(
 			'eio-lazy-load',
 			'const eio_lazy_vars = ' .
@@ -1742,8 +1729,6 @@ class Lazy_Load extends Page_Parser {
 					array(
 						'bg_min_dpr'     => ( \defined( 'EIO_LL_BG_MIN_DPR' ) && EIO_LL_BG_MIN_DPR ? EIO_LL_BG_MIN_DPR : 1.1 ),
 						'exactdn_domain' => ( $this->parsing_exactdn ? $this->exactdn_domain : '' ),
-						'safe_paths'     => \apply_filters( 'eio_lazy_safe_paths', $safe_paths ),
-						'safe_domains'   => \apply_filters( 'eio_lazy_safe_domains', $this->allowed_domains ),
 						'skip_autoscale' => ( \defined( 'EIO_LL_AUTOSCALE' ) && ! EIO_LL_AUTOSCALE ? 1 : 0 ),
 						'threshold'      => (int) $threshold > 50 ? (int) $threshold : 0,
 						'use_dpr'        => (int) $this->get_option( 'exactdn_hidpi' ),
