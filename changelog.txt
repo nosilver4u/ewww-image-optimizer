@@ -1,3 +1,9 @@
+= 8.9.3 =
+*Release Date - December 2, 2026*
+
+* fixed: WebP-Only mode not working for WP-CLI
+* security: prevent XSS
+
 = 8.9.2 =
 *Release Date - November 10, 2026*
 
