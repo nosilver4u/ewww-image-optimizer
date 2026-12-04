@@ -1039,8 +1039,12 @@ class Lazy_Load extends Page_Parser {
 				if ( $this->is_iterable( $bg_image_urls ) ) {
 					$this->debug_message( 'bg-image urls found' );
 
-					foreach ( $bg_image_urls as $bg_image_url ) {
-						$bg_image_path = $this->parse_url( $bg_image_url, PHP_URL_PATH );
+					foreach ( $bg_image_urls as $bg_index => $bg_image_url ) {
+						if ( preg_match( '/[<>"]/', $bg_image_url ) ) {
+							continue 2;
+						}
+						$bg_image_urls[ $bg_index ] = \esc_url( $bg_image_url );
+						$bg_image_path              = $this->parse_url( $bg_image_url, PHP_URL_PATH );
 						foreach ( $this->preload_images as $preload_image ) {
 							if ( $bg_image_path === $preload_image['path'] ) {
 								$this->debug_message( "preloading $bg_image_url, so no lazy allowed!" );
