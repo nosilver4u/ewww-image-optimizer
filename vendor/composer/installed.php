@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => '__root__',
-        'pretty_version' => 'dev-master',
-        'version' => 'dev-master',
-        'reference' => 'b87b535602fe2abee8b26bd615c5e1c92a434fba',
+        'pretty_version' => '1.0.0+no-version-set',
+        'version' => '1.0.0.0',
+        'reference' => null,
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,20 +11,20 @@
     ),
     'versions' => array(
         '__root__' => array(
-            'pretty_version' => 'dev-master',
-            'version' => 'dev-master',
-            'reference' => 'b87b535602fe2abee8b26bd615c5e1c92a434fba',
+            'pretty_version' => '1.0.0+no-version-set',
+            'version' => '1.0.0.0',
+            'reference' => null,
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
-        'lsolesen/pel' => array(
-            'pretty_version' => '0.9.12',
-            'version' => '0.9.12.0',
-            'reference' => 'b95fe29cdacf9d36330da277f10910a13648c84c',
+        'fileeye/pel' => array(
+            'pretty_version' => '0.12.2',
+            'version' => '0.12.2.0',
+            'reference' => '4559d23bca3363c85302e098f2c3fad35014a2fc',
             'type' => 'library',
-            'install_path' => __DIR__ . '/../lsolesen/pel',
+            'install_path' => __DIR__ . '/../fileeye/pel',
             'aliases' => array(),
             'dev_requirement' => false,
         ),

@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use lsolesen\pel\PelDataWindow;
 use lsolesen\pel\PelJpeg;
 use lsolesen\pel\PelTag;
 
@@ -7503,6 +7504,23 @@ function ewww_image_optimizer_reduce_palette( $file, $max_colors, $problematic_g
 }
 
 /**
+ * Loads a JPG into PEL from memory.
+ *
+ * PEL 0.12 reads a file through a stream it keeps open, and Windows won't let other code replace an open file.
+ *
+ * @param string $file The JPG file.
+ * @return PelJpeg The parsed JPG.
+ * @throws RuntimeException If the file can't be read.
+ */
+function ewww_image_optimizer_pel_jpeg( $file ) {
+	$data = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	if ( false === $data ) {
+		throw new RuntimeException( 'could not read ' . esc_html( $file ) );
+	}
+	return new PelJpeg( new PelDataWindow( $data ) );
+}
+
+/**
  * If a JPG image is using the EXIF orientiation, correct the rotation, and reset the Orientation.
  *
  * @param string $file The file to check for rotation.
@@ -7529,18 +7547,10 @@ function ewww_image_optimizer_autorotate( $file ) {
 	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_jpg_level' ) < 20 && function_exists( 'ewww_image_optimizer_jpegtran_autorotate' ) ) {
 		// Read the exif, if it fails, we won't autorotate.
 		try {
-			$jpeg = new PelJpeg( $file );
+			$jpeg = ewww_image_optimizer_pel_jpeg( $file );
 			$exif = $jpeg->getExif();
-		} catch ( PelDataWindowOffsetException $pelerror ) {
-			ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
-			$exif = null;
-		} catch ( PelDataWindowOffsetException $pelerror ) {
-			ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
-			$exif = null;
-		} catch ( PelException $pelerror ) {
-			ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
-			$exif = null;
-		} catch ( Exception $pelerror ) {
+		} catch ( \Throwable $pelerror ) {
+			// PEL 0.12 uses strict types, so bad data can also throw a TypeError.
 			ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
 			$exif = null;
 		}
@@ -7548,17 +7558,21 @@ function ewww_image_optimizer_autorotate( $file ) {
 			ewwwio_debug_message( 'could not work with PelJpeg object, no rotation happening here' );
 		} elseif ( ewww_image_optimizer_jpegtran_autorotate( $file, $type, $orientation ) ) {
 			// Use PEL to correct the orientation flag when metadata was preserved.
-			$jpeg = new PelJpeg( $file );
-			$exif = $jpeg->getExif();
-			if ( ! is_null( $exif ) ) {
-				$tiff        = $exif->getTiff();
-				$ifd0        = $tiff->getIfd();
-				$orientation = $ifd0->getEntry( PelTag::ORIENTATION );
-				if ( ! is_null( $orientation ) ) {
-					ewwwio_debug_message( 'orientation being adjusted' );
-					$orientation->setValue( 1 );
+			try {
+				$jpeg = ewww_image_optimizer_pel_jpeg( $file );
+				$exif = $jpeg->getExif();
+				$tiff = $exif ? $exif->getTiff() : null;
+				$ifd0 = $tiff ? $tiff->getIfd() : null;
+				if ( $ifd0 ) {
+					$orientation = $ifd0->getEntry( PelTag::ORIENTATION );
+					if ( ! is_null( $orientation ) ) {
+						ewwwio_debug_message( 'orientation being adjusted' );
+						$orientation->setValue( 1 );
+					}
+					$jpeg->saveFile( $file );
 				}
-				$jpeg->saveFile( $file );
+			} catch ( \Throwable $pelerror ) {
+				ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
 			}
 		}
 		return;
@@ -7858,37 +7872,25 @@ function ewww_image_optimizer_resize_upload( $file ) {
 			! ewwwio()->imagick_support()
 		) {
 			ewwwio_debug_message( 'manually copying metadata for GD' );
-			$new_jpeg = null;
+			// One try for the whole copy, so a PEL failure part way through is logged instead of causing a fatal error.
 			try {
-				$old_jpeg = new PelJpeg( $file );
+				$old_jpeg = ewww_image_optimizer_pel_jpeg( $file );
 				$old_exif = $old_jpeg->getExif();
-				$new_jpeg = new PelJpeg( $new_file );
-			} catch ( PelDataWindowOffsetException $pelerror ) {
-				ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
-				$old_exif = null;
-			} catch ( PelDataWindowOffsetException $pelerror ) {
-				ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
-				$old_exif = null;
-			} catch ( PelException $pelerror ) {
-				ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
-				$old_exif = null;
-			} catch ( Exception $pelerror ) {
-				ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
-				$old_exif = null;
-			}
-			if ( ! is_null( $old_exif ) ) {
-				if ( $rotated ) {
-					$tiff        = $old_exif->getTiff();
-					$ifd0        = $tiff->getIfd();
-					$orientation = $ifd0->getEntry( PelTag::ORIENTATION );
-					if ( ! is_null( $orientation ) ) {
-						$orientation->setValue( 1 );
+				$new_jpeg = ewww_image_optimizer_pel_jpeg( $new_file );
+				if ( ! is_null( $old_exif ) ) {
+					if ( $rotated ) {
+						$tiff        = $old_exif->getTiff();
+						$ifd0        = $tiff ? $tiff->getIfd() : null;
+						$orientation = $ifd0 ? $ifd0->getEntry( PelTag::ORIENTATION ) : null;
+						if ( ! is_null( $orientation ) ) {
+							$orientation->setValue( 1 );
+						}
 					}
+					$new_jpeg->setExif( $old_exif );
 				}
-				$new_jpeg->setExif( $old_exif );
-			}
-			if ( ! is_null( $new_jpeg ) ) {
 				$new_jpeg->saveFile( $new_file );
+			} catch ( \Throwable $pelerror ) {
+				ewwwio_debug_message( 'pel exception: ' . $pelerror->getMessage() );
 			}
 		}
 		// Backup the file before we replace the original.
