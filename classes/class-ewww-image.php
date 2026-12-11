@@ -1186,31 +1186,43 @@ class EWWW_Image {
 
 		$this->update_db_urls( $new_url, $old_url );
 
-		if ( 2 === (int) \apply_filters( 'wpml_setting', false, 'language_negotiation_type' ) ) {
-			$default_domain = wp_parse_url( get_site_url(), PHP_URL_HOST );
-			$wpml_domains   = \apply_filters( 'wpml_setting', array(), 'language_domains' );
-			if ( ewww_image_optimizer_iterable( $wpml_domains ) ) {
-				foreach ( $wpml_domains as $wpml_domain ) {
-					$image_domain = wp_parse_url( $old_url, PHP_URL_HOST );
-					if ( empty( $wpml_domain ) || empty( $image_domain ) ) {
-						continue;
-					}
-					ewwwio_debug_message( "checking image URLs with $wpml_domain" );
-					if ( $image_domain === $wpml_domain ) {
-						// Check the default domain if/when we detect that one of the language domains matches the domain we already had.
-						$new_wpml_url = str_replace( $image_domain, $default_domain, $new_url );
-						$old_wpml_url = str_replace( $image_domain, $default_domain, $old_url );
-					} else {
-						$new_wpml_url = str_replace( $image_domain, $wpml_domain, $new_url );
-						$old_wpml_url = str_replace( $image_domain, $wpml_domain, $old_url );
-					}
-					if ( $new_url !== $new_wpml_url ) {
-						$this->update_db_urls( $new_wpml_url, $old_wpml_url );
-					}
-				}
+		$image_domain = wp_parse_url( $old_url, PHP_URL_HOST );
+		foreach ( $this->get_wpml_hosts( $old_url ) as $wpml_host ) {
+			$new_wpml_url = str_replace( $image_domain, $wpml_host, $new_url );
+			$old_wpml_url = str_replace( $image_domain, $wpml_host, $old_url );
+			if ( $new_url !== $new_wpml_url ) {
+				$this->update_db_urls( $new_wpml_url, $old_wpml_url );
 			}
 		}
 		do_action( 'ewwwio_conversion_replace_url_post', $new_url, $old_url );
+	}
+
+	/**
+	 * Find the other hosts an image URL may use when WPML gives each language its own domain.
+	 *
+	 * @param string $url The image URL.
+	 * @return array The hosts to swap in for the URL's own host, empty when WPML is not using language domains.
+	 */
+	protected function get_wpml_hosts( $url ) {
+		$hosts = array();
+		if ( 2 !== (int) \apply_filters( 'wpml_setting', false, 'language_negotiation_type' ) ) {
+			return $hosts;
+		}
+		$default_domain = wp_parse_url( get_site_url(), PHP_URL_HOST );
+		$wpml_domains   = \apply_filters( 'wpml_setting', array(), 'language_domains' );
+		$image_domain   = wp_parse_url( $url, PHP_URL_HOST );
+		if ( ! ewww_image_optimizer_iterable( $wpml_domains ) || empty( $image_domain ) ) {
+			return $hosts;
+		}
+		foreach ( $wpml_domains as $wpml_domain ) {
+			if ( empty( $wpml_domain ) ) {
+				continue;
+			}
+			ewwwio_debug_message( "checking image URLs with $wpml_domain" );
+			// Check the default domain if/when we detect that one of the language domains matches the domain we already had.
+			$hosts[] = $image_domain === $wpml_domain ? $default_domain : $wpml_domain;
+		}
+		return $hosts;
 	}
 
 	/**
