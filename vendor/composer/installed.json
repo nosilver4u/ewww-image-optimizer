@@ -1,31 +1,33 @@
 {
     "packages": [
         {
-            "name": "lsolesen/pel",
-            "version": "0.9.12",
-            "version_normalized": "0.9.12.0",
+            "name": "fileeye/pel",
+            "version": "0.12.2",
+            "version_normalized": "0.12.2.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/pel/pel.git",
-                "reference": "b95fe29cdacf9d36330da277f10910a13648c84c"
+                "url": "https://github.com/FileEye/pel.git",
+                "reference": "4559d23bca3363c85302e098f2c3fad35014a2fc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pel/pel/zipball/b95fe29cdacf9d36330da277f10910a13648c84c",
-                "reference": "b95fe29cdacf9d36330da277f10910a13648c84c",
+                "url": "https://api.github.com/repos/FileEye/pel/zipball/4559d23bca3363c85302e098f2c3fad35014a2fc",
+                "reference": "4559d23bca3363c85302e098f2c3fad35014a2fc",
                 "shasum": ""
             },
             "require": {
-                "php": ">=7.1.0"
+                "php": ">=8.1"
             },
             "require-dev": {
                 "ext-exif": "*",
                 "ext-gd": "*",
-                "php-coveralls/php-coveralls": ">2.4",
-                "squizlabs/php_codesniffer": ">3.5",
-                "symfony/phpunit-bridge": "^4 || ^5"
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^2",
+                "phpstan/phpstan-phpunit": "^2",
+                "phpunit/phpunit": "^10 || ^11 || ^12 || ^13",
+                "squizlabs/php_codesniffer": ">=3.7"
             },
-            "time": "2022-02-18T13:20:54+00:00",
+            "time": "2026-11-25T12:26:07+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
@@ -52,16 +54,16 @@
                 }
             ],
             "description": "PHP Exif Library. A library for reading and writing Exif headers in JPEG and TIFF images using PHP.",
-            "homepage": "http://pel.github.com/pel/",
+            "homepage": "https://github.com/FileEye/pel",
             "keywords": [
                 "exif",
                 "image"
             ],
             "support": {
-                "issues": "https://github.com/pel/pel/issues",
-                "source": "https://github.com/pel/pel/tree/0.9.12"
+                "issues": "https://github.com/FileEye/pel/issues",
+                "source": "https://github.com/FileEye/pel/tree/0.12.2"
             },
-            "install-path": "../lsolesen/pel"
+            "install-path": "../fileeye/pel"
         },
         {
             "name": "php-stubs/wordpress-tests-stubs",
