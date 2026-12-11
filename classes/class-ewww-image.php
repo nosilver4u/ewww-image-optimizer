@@ -1226,6 +1226,179 @@ class EWWW_Image {
 	}
 
 	/**
+	 * Update img width/height in post content after the full-size image was resized.
+	 *
+	 * Only img tags and image blocks that still show the image at its old full size are changed. Tags and
+	 * blocks the author sized differently are left alone.
+	 *
+	 * @global object $wpdb
+	 *
+	 * @param int $old_width The width before resizing.
+	 * @param int $old_height The height before resizing.
+	 * @param int $new_width The width after resizing.
+	 * @param int $new_height The height after resizing.
+	 * @return int The number of posts updated.
+	 */
+	public function update_db_dimensions( $old_width, $old_height, $new_width, $new_height ) {
+		ewwwio_debug_message( '<b>' . __METHOD__ . '()</b>' );
+		if ( empty( $this->attachment_id ) ) {
+			return 0;
+		}
+		$url = wp_get_attachment_url( $this->attachment_id );
+		if ( ! $url ) {
+			return 0;
+		}
+		$urls = array( $url );
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		foreach ( $this->get_wpml_hosts( $url ) as $wpml_host ) {
+			$urls[] = str_replace( $host, $wpml_host, $url );
+		}
+
+		global $wpdb;
+		$updated = 0;
+		foreach ( array_unique( $urls ) as $image_url ) {
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_content FROM $wpdb->posts WHERE post_content LIKE %s", '%' . $wpdb->esc_like( $image_url ) . '%' ), ARRAY_A );
+			if ( ! ewww_image_optimizer_iterable( $rows ) ) {
+				continue;
+			}
+			foreach ( $rows as $row ) {
+				$post_content = $this->replace_dimensions( $row['post_content'], $image_url, $old_width, $old_height, $new_width, $new_height );
+				if ( $post_content === $row['post_content'] ) {
+					continue;
+				}
+				ewwwio_debug_message( "updating dimensions for $image_url in post " . $row['ID'] );
+				$wpdb->update(
+					$wpdb->posts,
+					array(
+						'post_content' => $post_content,
+					),
+					array(
+						'ID' => $row['ID'],
+					)
+				);
+				clean_post_cache( (int) $row['ID'] );
+				++$updated;
+			}
+		}
+		return $updated;
+	}
+
+	/**
+	 * Swap old width/height for new on img tags that point at the given URL, and on image blocks for this attachment.
+	 *
+	 * An image block that stores its own size is updated when that size is the old full size. When it stores
+	 * any other size, the author resized it on purpose, so the block and its img are left alone.
+	 *
+	 * @param string $content The post content.
+	 * @param string $url The full-size image URL.
+	 * @param int    $old_width The width before resizing.
+	 * @param int    $old_height The height before resizing.
+	 * @param int    $new_width The width after resizing.
+	 * @param int    $new_height The height after resizing.
+	 * @return string The content, changed or not.
+	 */
+	protected function replace_dimensions( $content, $url, $old_width, $old_height, $new_width, $new_height ) {
+		$parser = new \EWWW\Page_Parser();
+		$images = $parser->get_images_from_html( $content, false, true, PREG_OFFSET_CAPTURE );
+		if ( empty( $images['img_tag'] ) ) {
+			return $content;
+		}
+		// Each replacement is keyed by its offset in $content: array( length, new text ).
+		$replacements = array();
+		$locked       = array();
+		$sized_blocks = array();
+		// Neither part of the match may run past a comment end or into another image block.
+		if ( preg_match_all( '#<!-- wp:image (\{(?:(?!-->).)*?\}) -->(?:(?!<!-- /?wp:image).)*?<!-- /wp:image -->#s', $content, $blocks, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $blocks as $block ) {
+				$attributes = json_decode( $block[1][0], true );
+				if ( ! is_array( $attributes ) || ( ! isset( $attributes['width'] ) && ! isset( $attributes['height'] ) ) ) {
+					continue;
+				}
+				$new_size = $this->resize_block_size( $attributes, $old_width, $old_height, $new_width, $new_height );
+				if ( empty( $attributes['id'] ) || (int) $this->attachment_id !== (int) $attributes['id'] || ! $new_size ) {
+					// Changing only the img in a block that stores another size would leave the block invalid in the editor.
+					$locked[] = array( $block[0][1], $block[0][1] + strlen( $block[0][0] ) );
+					continue;
+				}
+				// Applied below only if the block's img gets the new size too, so the two stay in step.
+				$sized_blocks[] = array(
+					'range'       => array( $block[0][1], $block[0][1] + strlen( $block[0][0] ) ),
+					'offset'      => $block[1][1],
+					'length'      => strlen( $block[1][0] ),
+					'replacement' => serialize_block_attributes( array_merge( $attributes, $new_size ) ),
+				);
+			}
+		}
+		foreach ( $images['img_tag'] as $image ) {
+			list( $img_html, $offset ) = $image;
+			foreach ( $locked as $range ) {
+				if ( $offset >= $range[0] && $offset < $range[1] ) {
+					continue 2;
+				}
+			}
+			$tag = new \EWWW\HTML_Tag( $img_html );
+			if ( $url !== $tag->get_attribute( 'src' ) ) {
+				continue;
+			}
+			if ( (string) $old_width !== $tag->get_attribute( 'width' ) || (string) $old_height !== $tag->get_attribute( 'height' ) ) {
+				continue;
+			}
+			$tag->set_attribute( 'width', (string) $new_width );
+			$tag->set_attribute( 'height', (string) $new_height );
+			$replacements[ $offset ] = array( strlen( $img_html ), $tag->html );
+		}
+		foreach ( $sized_blocks as $sized_block ) {
+			foreach ( array_keys( $replacements ) as $offset ) {
+				if ( $offset >= $sized_block['range'][0] && $offset < $sized_block['range'][1] ) {
+					$replacements[ $sized_block['offset'] ] = array( $sized_block['length'], $sized_block['replacement'] );
+					break;
+				}
+			}
+		}
+		// Work from the end, so earlier offsets stay valid.
+		krsort( $replacements );
+		foreach ( $replacements as $offset => $replacement ) {
+			$content = substr_replace( $content, $replacement[1], $offset, $replacement[0] );
+		}
+		return $content;
+	}
+
+	/**
+	 * Work out the new size for an image block whose stored width/height is the old full size.
+	 *
+	 * Sizes may be stored as numbers or as strings like "800px", and the new values keep the same form.
+	 *
+	 * @param array $attributes The block attributes.
+	 * @param int   $old_width The width before resizing.
+	 * @param int   $old_height The height before resizing.
+	 * @param int   $new_width The width after resizing.
+	 * @param int   $new_height The height after resizing.
+	 * @return array The new width/height attributes, or an empty array when the block stores another size.
+	 */
+	protected function resize_block_size( $attributes, $old_width, $old_height, $new_width, $new_height ) {
+		$new_size = array();
+		foreach (
+			array(
+				'width'  => array( $old_width, $new_width ),
+				'height' => array( $old_height, $new_height ),
+			) as $key => $sizes
+		) {
+			if ( ! isset( $attributes[ $key ] ) ) {
+				continue;
+			}
+			$value = $attributes[ $key ];
+			if ( is_int( $value ) && (int) $sizes[0] === $value ) {
+				$new_size[ $key ] = (int) $sizes[1];
+			} elseif ( is_string( $value ) && preg_match( '#^(\d+)(px)?$#', $value, $match ) && (int) $sizes[0] === (int) $match[1] ) {
+				$new_size[ $key ] = $sizes[1] . ( isset( $match[2] ) ? $match[2] : '' );
+			} else {
+				return array();
+			}
+		}
+		return $new_size;
+	}
+
+	/**
 	 * Do the actual URL replacement in the database.
 	 *
 	 * @global object $wpdb
