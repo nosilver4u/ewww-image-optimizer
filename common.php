@@ -892,6 +892,12 @@ function ewww_image_optimizer_upgrade() {
 			ewww_image_optimizer_set_option( 'ewww_image_optimizer_jpg_level', 30 );
 			ewww_image_optimizer_set_option( 'ewww_image_optimizer_lossy_jpg_quality', 77 );
 		}
+		if (
+			get_option( 'ewww_image_optimizer_version' ) <= 895 &&
+			(int) ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ) > 40
+		) {
+			ewww_image_optimizer_set_option( 'ewww_image_optimizer_png_level', 40 );
+		}
 
 		if ( get_option( 'ewww_image_optimizer_local_mode' ) || get_site_option( 'ewww_image_optimizer_local_mode' ) ) {
 			update_option( 'ewww_image_optimizer_ludicrous_mode', true );
@@ -1702,7 +1708,7 @@ function ewww_image_optimizer_migrate_settings_to_levels() {
 		ewww_image_optimizer_set_option( 'ewww_image_optimizer_png_level', 40 );
 	}
 	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_png' ) && ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' ) && ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_lossy' ) && ! ewww_image_optimizer_get_option( 'ewww_image_optimizer_lossy_fast' ) ) {
-		ewww_image_optimizer_set_option( 'ewww_image_optimizer_png_level', 50 );
+		ewww_image_optimizer_set_option( 'ewww_image_optimizer_png_level', 40 );
 	}
 	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_disable_gifsicle' ) ) {
 		ewww_image_optimizer_set_option( 'ewww_image_optimizer_gif_level', 0 );
@@ -3746,6 +3752,8 @@ function ewww_image_optimizer_cloud_restore_single_image( $image ) {
 	if ( $ssl ) {
 		$url = set_url_scheme( $url, 'https' );
 	}
+	$url = apply_filters( 'ewww_image_optimizer_api_restore_url', $url );
+	ewwwio_debug_message( "restoring image via $url" );
 	$result = wp_remote_post(
 		$url,
 		array(
@@ -4867,10 +4875,10 @@ function ewww_image_optimizer_cloud_verify( $api_key, $cache = true ) {
 		// While the API may return an 'error' property/key, it has been standardized to always return a 'status'.
 		// The status may be any of the following: great, exceeded, exceeded quota, exceeded subkey, invalid, expired.
 		$valid_statuses = array( 'great', 'exceeded', 'exceeded quota', 'exceeded subkey' );
-		ewwwio_debug_message( "key status is $verified ($url)" );
+		ewwwio_debug_message( "key status is $key_status ($url)" );
 		if ( in_array( $key_status, $valid_statuses, true ) ) {
 			$verified = $key_status;
-			if ( false !== strpos( $verified, 'exceeded' ) ) {
+			if ( str_contains( $verified, 'exceeded' ) ) {
 				ewww_image_optimizer_set_option( 'ewww_image_optimizer_cloud_exceeded', time() + 300 );
 			}
 			delete_option( 'ewww_image_optimizer_cloud_key_invalid' );
@@ -5113,9 +5121,6 @@ function ewww_image_optimizer_cloud_optimizer( $file, $type, $convert = false, $
 		$lossy = 0;
 	} elseif ( 'image/png' === $type && ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ) >= 40 ) {
 		$lossy = 1;
-		if ( 40 === (int) ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ) ) {
-			$lossy_fast = 1;
-		}
 	} elseif ( 'image/jpeg' === $type && ewww_image_optimizer_get_option( 'ewww_image_optimizer_jpg_level' ) >= 30 ) {
 		$lossy = 1;
 	} elseif ( 'image/webp' === $type && ewww_image_optimizer_get_option( 'ewww_image_optimizer_webp_level' ) > 0 ) {
@@ -11414,6 +11419,15 @@ function ewwwio_debug_info() {
 	} else {
 		ewwwio_debug_message( 'automatic compression enabled' );
 	}
+	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' ) ) {
+		$api_url = 'http://api.exactlywww.net/v3/optimize/';
+		$ssl     = wp_http_supports( array( 'ssl' ) );
+		if ( $ssl ) {
+			$api_url = set_url_scheme( $api_url, 'https' );
+		}
+		$api_url = apply_filters( 'ewww_image_optimizer_api_optimize_url', $api_url );
+		ewwwio_debug_message( "optimizing images via $api_url" );
+	}
 	ewwwio_debug_message( 'JPG-only mode: ' . ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_jpg_only_mode' ) ? 'on' : 'off' ) );
 	ewwwio_debug_message( 'remove metadata: ' . ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_metadata_remove' ) ? 'on' : 'off' ) );
 	ewwwio_debug_message( 'image detective: ' . ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_image_detective' ) ? 'on' : 'off' ) );
@@ -14082,9 +14096,6 @@ AddType image/webp .webp</pre>
 								</option>
 								<option <?php disabled( $free_exec ); ?> value='40' <?php selected( ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ), 40 ); ?>>
 									<?php esc_html_e( 'Premium', 'ewww-image-optimizer' ) . ' ' . $maybe_api_level; ?>
-								</option>
-								<option <?php disabled( $disable_level ); ?> value='50' <?php selected( ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ), 50 ); ?>>
-									<?php esc_html_e( 'Premium Plus', 'ewww-image-optimizer' ); ?> *
 								</option>
 							</select>
 						</div>

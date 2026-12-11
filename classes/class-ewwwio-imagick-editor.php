@@ -74,81 +74,6 @@ class EWWWIO_Imagick_Editor extends WP_Image_Editor_Imagick {
 	protected $indexed_grayscale_alpha_problem = false;
 
 	/**
-	 * Gets the bit depth for PNG images and checks for indexed-color mode.
-	 *
-	 * Access the file directly, in case Imagick fails to identify the number of colors in an indexed image.
-	 *
-	 * @since 7.7.0
-	 * @since 8.1.5 Only used to get the bit depth when IM returns 8 and getImageColors() isn't working.
-	 *
-	 * @return int The bit depth for PNG images, 8 by default.
-	 */
-	protected function get_png_color_depth() {
-		ewwwio_debug_message( '<b>' . __METHOD__ . '()</b>' );
-		$bit_depth = 8;
-		if ( 'image/png' !== $this->mime_type ) {
-			return $bit_depth;
-		}
-		if ( wp_is_stream( $this->file ) ) {
-			return $bit_depth;
-		}
-		if ( ! is_file( $this->file ) ) {
-			return $bit_depth;
-		}
-		if ( filesize( $this->file ) < 24 ) {
-			return $bit_depth;
-		}
-
-		$file_handle = fopen( $this->file, 'rb' );
-
-		if ( ! $file_handle ) {
-			return $bit_depth;
-		}
-
-		$png_header = fread( $file_handle, 4 );
-		if ( chr( 0x89 ) . 'PNG' !== $png_header ) {
-			return $bit_depth;
-		}
-
-		// Move forward 8 bytes.
-		fread( $file_handle, 8 );
-		$png_ihdr = fread( $file_handle, 4 );
-
-		// Make sure we have an IHDR.
-		if ( 'IHDR' !== $png_ihdr ) {
-			return $bit_depth;
-		}
-
-		// Skip past the dimensions.
-		$dimensions = fread( $file_handle, 8 );
-
-		// Bit depth: 1 byte
-		// Bit depth is a single-byte integer giving the number of bits per sample or
-		// per palette index (not per pixel).
-		//
-		// Valid values are 1, 2, 4, 8, and 16, although not all values are allowed for all color types.
-		$bit_depth = ord( (string) fread( $file_handle, 1 ) );
-
-		// Color type is a single-byte integer that describes the interpretation of the image data.
-		// Color type codes represent sums of the following values:
-		// 1 (palette used), 2 (color used), and 4 (alpha channel used).
-		// The valid color types are:
-		// 0 => Grayscale
-		// 2 => Truecolor
-		// 3 => Indexed
-		// 4 => Greyscale with alpha
-		// 6 => Truecolour with alpha
-		//
-		// Valid values are 0, 2, 3, 4, and 6.
-		$color_type = ord( (string) fread( $file_handle, 1 ) );
-
-		fclose( $file_handle );
-
-		ewwwio_debug_message( "detected bit depth $bit_depth, color type $color_type" );
-		return $bit_depth;
-	}
-
-	/**
 	 * Resizes current image.
 	 * Wraps _resize, since _resize returns a GD Resource.
 	 *
@@ -359,29 +284,19 @@ class EWWWIO_Imagick_Editor extends WP_Image_Editor_Imagick {
 			$filter = defined( 'Imagick::FILTER_TRIANGLE' ) ? Imagick::FILTER_TRIANGLE : false;
 		}
 
-		$png_has_alpha = false;
+		$png_has_alpha       = false;
+		$png_color_type      = '6';
+		$alpha_channel_depth = 1;
 		if ( 'image/png' === $this->mime_type ) {
-			$png_color_type      = '6';
-			$alpha_channel_depth = 1;
 			if ( method_exists( $this->image, 'getImageProperty' ) ) {
 				$png_color_type = $this->image->getImageProperty( 'png:IHDR.color-type-orig' );
 			}
 			ewwwio_debug_message( 'this image is type: ' . $this->image->getImageType() );
 			ewwwio_debug_message( 'this image has color type: ' . $png_color_type );
 			if ( '3' === $png_color_type ) {
-				$current_colors = 500; // Fail-safe for more than any indexed PNG could have.
-				if ( is_callable( array( $this->image, 'getImageColors' ) ) ) {
-					$current_colors = $this->image->getImageColors();
-					ewwwio_debug_message( "image has $current_colors colors" );
-				}
 				$bit_depth = 8;
 				if ( is_callable( array( $this->image, 'getImageDepth' ) ) ) {
 					$bit_depth = (int) $this->image->getImageDepth();
-					// Only use the direct file method if the current colors is higher than normal.
-					// We'll need an accurate bit depth in that case, to make sure we properly set the maximum.
-					if ( $bit_depth >= 8 && $current_colors > 256 ) {
-						$bit_depth = $this->get_png_color_depth();
-					}
 				}
 				switch ( $bit_depth ) {
 					case 8:
@@ -399,7 +314,7 @@ class EWWWIO_Imagick_Editor extends WP_Image_Editor_Imagick {
 					default:
 						$max_colors = 255;
 				}
-				$this->indexed_max_colors = min( $max_colors, $current_colors );
+				$this->indexed_max_colors = $max_colors;
 				if ( is_callable( array( $this->image, 'getImageAlphaChannel' ) ) && $this->image->getImageAlphaChannel() ) {
 					ewwwio_debug_message( 'image has alpha channel' );
 					$png_has_alpha = true;
@@ -481,14 +396,15 @@ class EWWWIO_Imagick_Editor extends WP_Image_Editor_Imagick {
 				$this->image->setOption( 'png:compression-strategy', '1' );
 				if ( '3' === $png_color_type ) {
 					if ( $png_has_alpha ) {
+						ewwwio_debug_message( 'including tRNS chunk' );
 						$this->image->setOption( 'png:include-chunk', 'tRNS' );
 					} else {
+						ewwwio_debug_message( 'removing all extra chunks' );
 						$this->image->setOption( 'png:exclude-chunk', 'all' );
 					}
 					if ( ! empty( $this->indexed_max_colors ) && ! ewww_image_optimizer_pngquant_reduce_available() ) {
-						ewwwio_debug_message( "doing quantizeImage on $this->file ($dst_w,$dst_h) to reduce colors from " . $this->image->getImageColors() . " to $this->indexed_max_colors" );
+						ewwwio_debug_message( "doing quantizeImage on $this->file ($dst_w,$dst_h) to reduce colors to $this->indexed_max_colors" );
 						$this->image->quantizeImage( $this->indexed_max_colors, $this->image->getColorspace(), 0, false, false );
-						ewwwio_debug_message( "originally we had $current_colors colors, and now we have " . $this->image->getImageColors() );
 						/**
 						 * ImageMagick likes to convert gray indexed images to grayscale.
 						 * So, if the colorspace has changed to 'gray', use the png8 format
