@@ -172,6 +172,34 @@ class EWWWIO_Resize_Dimensions_Tests extends WP_UnitTestCase {
 	}
 
 	/**
+	 * With WPML language domains, img tags on a language domain get the new size too.
+	 */
+	public function test_wpml_language_domain_updated() {
+		$id      = $this->create_attachment();
+		$url     = wp_get_attachment_url( $id );
+		$host    = wp_parse_url( $url, PHP_URL_HOST );
+		$fr_url  = str_replace( $host, 'fr.' . $host, $url );
+		$de_url  = str_replace( $host, 'de.' . $host, $url );
+		$fr_post = $this->create_post( '<img src="' . $fr_url . '" width="1200" height="900" />' );
+		// Not one of the language domains, so it stays as it is.
+		$de_post = $this->create_post( '<img src="' . $de_url . '" width="1200" height="900" />' );
+		$wpml    = function ( $value, $key ) use ( $host ) {
+			if ( 'language_negotiation_type' === $key ) {
+				return 2;
+			}
+			if ( 'language_domains' === $key ) {
+				return array( 'fr' => 'fr.' . $host );
+			}
+			return $value;
+		};
+		add_filter( 'wpml_setting', $wpml, 10, 2 );
+		$this->resize_existing( $id );
+		remove_filter( 'wpml_setting', $wpml, 10 );
+		$this->assertSame( '<img src="' . $fr_url . '" width="600" height="450" />', $this->content( $fr_post ) );
+		$this->assertSame( '<img src="' . $de_url . '" width="1200" height="900" />', $this->content( $de_post ) );
+	}
+
+	/**
 	 * With preserve originals on, the full-size URL still serves the original, so nothing changes.
 	 */
 	public function test_preserve_originals_skips() {
