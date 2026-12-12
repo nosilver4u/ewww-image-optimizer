@@ -4,76 +4,77 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitba6324246c1d906b530ebcb60468d7b9
+class ComposerStaticInitdb948810c7b42de55e2e1cbeaf63e678
 {
     public static $prefixLengthsPsr4 = array (
-        'l' => 
+        'l' =>
         array (
             'lsolesen\\pel\\' => 13,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'lsolesen\\pel\\' => 
+        'lsolesen\\pel\\' =>
         array (
-            0 => __DIR__ . '/..' . '/lsolesen/pel/src',
+            0 => __DIR__ . '/..' . '/fileeye/pel/src',
         ),
     );
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
-        'lsolesen\\pel\\Pel' => __DIR__ . '/..' . '/lsolesen/pel/src/Pel.php',
-        'lsolesen\\pel\\PelCanonMakerNotes' => __DIR__ . '/..' . '/lsolesen/pel/src/PelCanonMakerNotes.php',
-        'lsolesen\\pel\\PelConvert' => __DIR__ . '/..' . '/lsolesen/pel/src/PelConvert.php',
-        'lsolesen\\pel\\PelDataWindow' => __DIR__ . '/..' . '/lsolesen/pel/src/PelDataWindow.php',
-        'lsolesen\\pel\\PelDataWindowOffsetException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelDataWindowOffsetException.php',
-        'lsolesen\\pel\\PelDataWindowWindowException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelDataWindowWindowException.php',
-        'lsolesen\\pel\\PelEntry' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntry.php',
-        'lsolesen\\pel\\PelEntryAscii' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryAscii.php',
-        'lsolesen\\pel\\PelEntryByte' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryByte.php',
-        'lsolesen\\pel\\PelEntryCopyright' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryCopyright.php',
-        'lsolesen\\pel\\PelEntryException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryException.php',
-        'lsolesen\\pel\\PelEntryLong' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryLong.php',
-        'lsolesen\\pel\\PelEntryNumber' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryNumber.php',
-        'lsolesen\\pel\\PelEntryRational' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryRational.php',
-        'lsolesen\\pel\\PelEntrySByte' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntrySByte.php',
-        'lsolesen\\pel\\PelEntrySLong' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntrySLong.php',
-        'lsolesen\\pel\\PelEntrySRational' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntrySRational.php',
-        'lsolesen\\pel\\PelEntrySShort' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntrySShort.php',
-        'lsolesen\\pel\\PelEntryShort' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryShort.php',
-        'lsolesen\\pel\\PelEntryTime' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryTime.php',
-        'lsolesen\\pel\\PelEntryUndefined' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryUndefined.php',
-        'lsolesen\\pel\\PelEntryUserComment' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryUserComment.php',
-        'lsolesen\\pel\\PelEntryVersion' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryVersion.php',
-        'lsolesen\\pel\\PelEntryWindowsString' => __DIR__ . '/..' . '/lsolesen/pel/src/PelEntryWindowsString.php',
-        'lsolesen\\pel\\PelException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelException.php',
-        'lsolesen\\pel\\PelExif' => __DIR__ . '/..' . '/lsolesen/pel/src/PelExif.php',
-        'lsolesen\\pel\\PelFormat' => __DIR__ . '/..' . '/lsolesen/pel/src/PelFormat.php',
-        'lsolesen\\pel\\PelIfd' => __DIR__ . '/..' . '/lsolesen/pel/src/PelIfd.php',
-        'lsolesen\\pel\\PelIfdException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelIfdException.php',
-        'lsolesen\\pel\\PelIllegalFormatException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelIllegalFormatException.php',
-        'lsolesen\\pel\\PelInvalidArgumentException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelInvalidArgumentException.php',
-        'lsolesen\\pel\\PelInvalidDataException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelInvalidDataException.php',
-        'lsolesen\\pel\\PelJpeg' => __DIR__ . '/..' . '/lsolesen/pel/src/PelJpeg.php',
-        'lsolesen\\pel\\PelJpegComment' => __DIR__ . '/..' . '/lsolesen/pel/src/PelJpegComment.php',
-        'lsolesen\\pel\\PelJpegContent' => __DIR__ . '/..' . '/lsolesen/pel/src/PelJpegContent.php',
-        'lsolesen\\pel\\PelJpegInvalidMarkerException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelJpegInvalidMarkerException.php',
-        'lsolesen\\pel\\PelJpegMarker' => __DIR__ . '/..' . '/lsolesen/pel/src/PelJpegMarker.php',
-        'lsolesen\\pel\\PelMakerNotes' => __DIR__ . '/..' . '/lsolesen/pel/src/PelMakerNotes.php',
-        'lsolesen\\pel\\PelMakerNotesMalformedException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelMakerNotesMalformedException.php',
-        'lsolesen\\pel\\PelOverflowException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelOverflowException.php',
-        'lsolesen\\pel\\PelTag' => __DIR__ . '/..' . '/lsolesen/pel/src/PelTag.php',
-        'lsolesen\\pel\\PelTiff' => __DIR__ . '/..' . '/lsolesen/pel/src/PelTiff.php',
-        'lsolesen\\pel\\PelUnexpectedFormatException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelUnexpectedFormatException.php',
-        'lsolesen\\pel\\PelWrongComponentCountException' => __DIR__ . '/..' . '/lsolesen/pel/src/PelWrongComponentCountException.php',
+        'lsolesen\\pel\\Pel' => __DIR__ . '/..' . '/fileeye/pel/src/Pel.php',
+        'lsolesen\\pel\\PelCanonMakerNotes' => __DIR__ . '/..' . '/fileeye/pel/src/PelCanonMakerNotes.php',
+        'lsolesen\\pel\\PelConvert' => __DIR__ . '/..' . '/fileeye/pel/src/PelConvert.php',
+        'lsolesen\\pel\\PelDataWindow' => __DIR__ . '/..' . '/fileeye/pel/src/PelDataWindow.php',
+        'lsolesen\\pel\\PelDataWindowOffsetException' => __DIR__ . '/..' . '/fileeye/pel/src/PelDataWindowOffsetException.php',
+        'lsolesen\\pel\\PelDataWindowWindowException' => __DIR__ . '/..' . '/fileeye/pel/src/PelDataWindowWindowException.php',
+        'lsolesen\\pel\\PelEntry' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntry.php',
+        'lsolesen\\pel\\PelEntryAscii' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryAscii.php',
+        'lsolesen\\pel\\PelEntryByte' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryByte.php',
+        'lsolesen\\pel\\PelEntryCopyright' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryCopyright.php',
+        'lsolesen\\pel\\PelEntryException' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryException.php',
+        'lsolesen\\pel\\PelEntryLong' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryLong.php',
+        'lsolesen\\pel\\PelEntryNumber' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryNumber.php',
+        'lsolesen\\pel\\PelEntryRational' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryRational.php',
+        'lsolesen\\pel\\PelEntrySByte' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntrySByte.php',
+        'lsolesen\\pel\\PelEntrySLong' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntrySLong.php',
+        'lsolesen\\pel\\PelEntrySRational' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntrySRational.php',
+        'lsolesen\\pel\\PelEntrySShort' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntrySShort.php',
+        'lsolesen\\pel\\PelEntryShort' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryShort.php',
+        'lsolesen\\pel\\PelEntryTime' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryTime.php',
+        'lsolesen\\pel\\PelEntryUndefined' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryUndefined.php',
+        'lsolesen\\pel\\PelEntryUserComment' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryUserComment.php',
+        'lsolesen\\pel\\PelEntryVersion' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryVersion.php',
+        'lsolesen\\pel\\PelEntryWindowsString' => __DIR__ . '/..' . '/fileeye/pel/src/PelEntryWindowsString.php',
+        'lsolesen\\pel\\PelException' => __DIR__ . '/..' . '/fileeye/pel/src/PelException.php',
+        'lsolesen\\pel\\PelExif' => __DIR__ . '/..' . '/fileeye/pel/src/PelExif.php',
+        'lsolesen\\pel\\PelFileStream' => __DIR__ . '/..' . '/fileeye/pel/src/PelFileStream.php',
+        'lsolesen\\pel\\PelFormat' => __DIR__ . '/..' . '/fileeye/pel/src/PelFormat.php',
+        'lsolesen\\pel\\PelIfd' => __DIR__ . '/..' . '/fileeye/pel/src/PelIfd.php',
+        'lsolesen\\pel\\PelIfdException' => __DIR__ . '/..' . '/fileeye/pel/src/PelIfdException.php',
+        'lsolesen\\pel\\PelIllegalFormatException' => __DIR__ . '/..' . '/fileeye/pel/src/PelIllegalFormatException.php',
+        'lsolesen\\pel\\PelInvalidArgumentException' => __DIR__ . '/..' . '/fileeye/pel/src/PelInvalidArgumentException.php',
+        'lsolesen\\pel\\PelInvalidDataException' => __DIR__ . '/..' . '/fileeye/pel/src/PelInvalidDataException.php',
+        'lsolesen\\pel\\PelJpeg' => __DIR__ . '/..' . '/fileeye/pel/src/PelJpeg.php',
+        'lsolesen\\pel\\PelJpegComment' => __DIR__ . '/..' . '/fileeye/pel/src/PelJpegComment.php',
+        'lsolesen\\pel\\PelJpegContent' => __DIR__ . '/..' . '/fileeye/pel/src/PelJpegContent.php',
+        'lsolesen\\pel\\PelJpegInvalidMarkerException' => __DIR__ . '/..' . '/fileeye/pel/src/PelJpegInvalidMarkerException.php',
+        'lsolesen\\pel\\PelJpegMarker' => __DIR__ . '/..' . '/fileeye/pel/src/PelJpegMarker.php',
+        'lsolesen\\pel\\PelMakerNotes' => __DIR__ . '/..' . '/fileeye/pel/src/PelMakerNotes.php',
+        'lsolesen\\pel\\PelMakerNotesMalformedException' => __DIR__ . '/..' . '/fileeye/pel/src/PelMakerNotesMalformedException.php',
+        'lsolesen\\pel\\PelOverflowException' => __DIR__ . '/..' . '/fileeye/pel/src/PelOverflowException.php',
+        'lsolesen\\pel\\PelTag' => __DIR__ . '/..' . '/fileeye/pel/src/PelTag.php',
+        'lsolesen\\pel\\PelTiff' => __DIR__ . '/..' . '/fileeye/pel/src/PelTiff.php',
+        'lsolesen\\pel\\PelUnexpectedFormatException' => __DIR__ . '/..' . '/fileeye/pel/src/PelUnexpectedFormatException.php',
+        'lsolesen\\pel\\PelWrongComponentCountException' => __DIR__ . '/..' . '/fileeye/pel/src/PelWrongComponentCountException.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitba6324246c1d906b530ebcb60468d7b9::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitba6324246c1d906b530ebcb60468d7b9::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitba6324246c1d906b530ebcb60468d7b9::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitdb948810c7b42de55e2e1cbeaf63e678::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitdb948810c7b42de55e2e1cbeaf63e678::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitdb948810c7b42de55e2e1cbeaf63e678::$classMap;
 
         }, null, ClassLoader::class);
     }
