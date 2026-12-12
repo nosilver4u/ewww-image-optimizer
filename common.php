@@ -7508,6 +7508,49 @@ function ewww_image_optimizer_reduce_palette( $file, $max_colors, $problematic_g
 }
 
 /**
+ * After an existing Media Library image is resized, update img tags that still show it at its old full size.
+ *
+ * @param string $file The file that was resized.
+ * @param int    $old_width The width before resizing, used if the attachment metadata has none.
+ * @param int    $old_height The height before resizing, used if the attachment metadata has none.
+ * @param int    $new_width The width after resizing.
+ * @param int    $new_height The height after resizing.
+ */
+function ewww_image_optimizer_update_dimension_refs( $file, $old_width, $old_height, $new_width, $new_height ) {
+	global $ewww_image;
+	if (
+		empty( $ewww_image->attachment_id ) ||
+		$file !== $ewww_image->file ||
+		'media' !== $ewww_image->gallery ||
+		'full' !== $ewww_image->resize ||
+		! empty( $ewww_image->new )
+	) {
+		return;
+	}
+	// With preserve originals, the full-size URL still serves the original file at its original size.
+	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_preserve_originals' ) ) {
+		return;
+	}
+	/**
+	 * Filters whether to update img width/height in post content after an existing image is resized.
+	 *
+	 * @param bool   $update True to update, false to leave post content alone.
+	 * @param int    $attachment_id The attachment ID.
+	 * @param string $file The file that was resized.
+	 */
+	if ( ! apply_filters( 'ewww_image_optimizer_update_dimension_refs', true, $ewww_image->attachment_id, $file ) ) {
+		return;
+	}
+	// Post content holds the size from the metadata, which callers only update after resizing.
+	$meta = wp_get_attachment_metadata( $ewww_image->attachment_id );
+	if ( ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+		$old_width  = $meta['width'];
+		$old_height = $meta['height'];
+	}
+	$ewww_image->update_db_dimensions( (int) $old_width, (int) $old_height, (int) $new_width, (int) $new_height );
+}
+
+/**
  * If a JPG image is using the EXIF orientiation, correct the rotation, and reset the Orientation.
  *
  * @param string $file The file to check for rotation.
@@ -7941,6 +7984,7 @@ function ewww_image_optimizer_resize_upload( $file ) {
 		} else {
 			ewww_image_optimizer_update_resize_results( $file, $maxwidth, $maxheight, 0 );
 		}
+		ewww_image_optimizer_update_dimension_refs( $file, $oldwidth, $oldheight, $newwidth, $newheight );
 		return array( $newwidth, $newheight );
 	} // End if().
 	if ( ewwwio_is_file( $new_file ) ) {
@@ -8615,6 +8659,7 @@ function ewww_image_optimizer_resize_from_meta_data( $meta, $id = null, $log = t
 	// Initialize an EWWW_Image object for the full-size image so that the original size will be tracked before any potential resizing operations.
 	$ewww_image         = new EWWW_Image( $id, 'media', $file_path );
 	$ewww_image->resize = 'full';
+	$ewww_image->new    = ! empty( $new_image );
 
 	// Resize here so long as this is not a new image AND resize existing is enabled, and imsanity isn't enabled with a max size.
 	if ( empty( $meta['ewww_noresize'] ) && empty( $new_image ) && ewww_image_optimizer_get_option( 'ewww_image_optimizer_resize_existing' ) && ! function_exists( 'imsanity_get_max_width_height' ) ) {
