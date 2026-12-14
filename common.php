@@ -1018,7 +1018,7 @@ function ewww_image_optimizer_send_async_test_request() {
 		);
 	}
 	wp_cache_flush();
-	sleep( 1 );
+	sleep( 3 );
 	if ( ! ewww_image_optimizer_get_option( 'ewww_image_optimizer_background_optimization' ) ) {
 		return new WP_Error(
 			'ewwwio_async_test_failed',
