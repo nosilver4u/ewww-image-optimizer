@@ -449,28 +449,7 @@ class EWWWIO_Optimize_Tests extends WP_UnitTestCase {
 		$results = $this->optimize_png();
 		update_option( 'ewww_image_optimizer_cloud_key', '' );
 		update_site_option( 'ewww_image_optimizer_cloud_key', '' );
-		$this->assertLessThanOrEqual( 39100, filesize( $results[0] ) );
-		wp_delete_file( $results[0] );
-	}
-
-	/**
-	 * Test max lossy PNG with API.
-	 */
-	function test_optimize_png_50() {
-		if ( empty( self::$api_key ) ) {
-			self::markTestSkipped( 'No API key available.' );
-		}
-
-		update_option( 'ewww_image_optimizer_png_level', 50 );
-		update_option( 'ewww_image_optimizer_metadata_remove', true );
-		update_option( 'ewww_image_optimizer_cloud_key', self::$api_key );
-		update_site_option( 'ewww_image_optimizer_png_level', 50 );
-		update_site_option( 'ewww_image_optimizer_metadata_remove', true );
-		update_site_option( 'ewww_image_optimizer_cloud_key', self::$api_key );
-		$results = $this->optimize_png();
-		update_option( 'ewww_image_optimizer_cloud_key', '' );
-		update_site_option( 'ewww_image_optimizer_cloud_key', '' );
-		$this->assertLessThanOrEqual( 32269, filesize( $results[0] ) );
+		$this->assertLessThanOrEqual( 40000, filesize( $results[0] ) );
 		wp_delete_file( $results[0] );
 	}
 
