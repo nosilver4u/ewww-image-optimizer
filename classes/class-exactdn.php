@@ -4307,6 +4307,11 @@ class ExactDN extends Page_Parser {
 			$parsed_url['query'] = \apply_filters( 'exactdn_version_string', 'm=' . $this->version );
 		}
 
+		if ( $this->remove_path && \str_starts_with( $parsed_url['path'], $this->remove_path ) ) {
+			$parsed_url['path'] = \substr( $parsed_url['path'], \strlen( $this->remove_path ) );
+			$this->debug_message( "trimming $this->remove_path from " . $parsed_url['path'] );
+		}
+
 		$exactdn_url = $scheme . '://' . $this->exactdn_domain . '/' . \ltrim( $parsed_url['path'], '/' ) . '?' . $parsed_url['query'];
 		if ( $this->allow_asset_domain( $parsed_url['host'] ) ) {
 			$exactdn_url = $scheme . '://' . $this->exactdn_domain . '/easyio-assets/' . $parsed_url['host'] . '/' . \ltrim( $parsed_url['path'], '/' ) . '?' . $parsed_url['query'];

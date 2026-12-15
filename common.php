@@ -3826,14 +3826,22 @@ function ewww_image_optimizer_delete( $id ) {
 	global $eio_backup;
 	global $wpdb;
 	$id = (int) $id;
+	// Check if table exists, since this function gets hooked in via unit tests where the table might have been removed.
+	$use_table = false;
+	if ( $wpdb->get_var( "SHOW TABLES LIKE '$wpdb->ewwwio_images'" ) === $wpdb->ewwwio_images ) {
+		$use_table = true;
+	}
+	$optimized_images = false;
 	// Finds non-meta images to remove from disk, and from db, as well as converted originals.
-	$optimized_images = $wpdb->get_results(
-		$wpdb->prepare(
-			"SELECT path,converted FROM $wpdb->ewwwio_images WHERE attachment_id = %d AND gallery = 'media'",
-			$id
-		),
-		ARRAY_A
-	);
+	if ( $use_table ) {
+		$optimized_images = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT path,converted FROM $wpdb->ewwwio_images WHERE attachment_id = %d AND gallery = 'media'",
+				$id
+			),
+			ARRAY_A
+		);
+	}
 	if ( $optimized_images ) {
 		if ( ewww_image_optimizer_iterable( $optimized_images ) ) {
 			foreach ( $optimized_images as $image ) {
@@ -3911,7 +3919,9 @@ function ewww_image_optimizer_delete( $id ) {
 			ewwwio_delete_file( $file_path );
 			$eio_backup->delete_local_backup( $file_path );
 			ewwwio_debug_message( "removing all db records for $file_path" );
-			$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $file_path ) ) );
+			if ( $use_table ) {
+				$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $file_path ) ) );
+			}
 		}
 	}
 	$file_path = get_attached_file( $id );
@@ -3934,11 +3944,15 @@ function ewww_image_optimizer_delete( $id ) {
 		}
 		$eio_backup->delete_local_backup( $orig_path );
 		ewwwio_debug_message( "removing all db records for $orig_path" );
-		$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $orig_path ) ) );
+		if ( $use_table ) {
+			$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $orig_path ) ) );
+		}
 	}
 	// Remove the regular image from the ewwwio_images tables.
 	ewwwio_debug_message( "removing all db records for $file_path" );
-	$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $file_path ) ) );
+	if ( $use_table ) {
+		$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $file_path ) ) );
+	}
 	// Resized versions, so we can continue.
 	if ( isset( $meta['sizes'] ) && ewww_image_optimizer_iterable( $meta['sizes'] ) ) {
 		// One way or another, $file_path is now set, and we can get the base folder name.
@@ -3958,7 +3972,9 @@ function ewww_image_optimizer_delete( $id ) {
 			}
 			$eio_backup->delete_local_backup( $base_dir . wp_basename( $data['file'] ) );
 			ewwwio_debug_message( "removing all db records for {$data['file']}" );
-			$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $base_dir . $data['file'] ) ) );
+			if ( $use_table ) {
+				$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $base_dir . $data['file'] ) ) );
+			}
 			// If the original resize is set, and still exists.
 			if ( ! empty( $data['orig_file'] ) && ewwwio_is_file( $base_dir . $data['orig_file'] ) ) {
 				unset( $srows );
@@ -3977,7 +3993,9 @@ function ewww_image_optimizer_delete( $id ) {
 					ewwwio_delete_file( $base_dir . $data['orig_file'] );
 					$eio_backup->delete_local_backup( $base_dir . $data['orig_file'] );
 					ewwwio_debug_message( "removing all db records for {$data['orig_file']}" );
-					$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $base_dir . $data['orig_file'] ) ) );
+					if ( $use_table ) {
+						$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $base_dir . $data['orig_file'] ) ) );
+					}
 				}
 			}
 		}
