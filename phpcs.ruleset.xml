@@ -54,7 +54,7 @@
 		</properties>
 	</rule>
 
-	<config name="testVersion">7.4-</config>
+	<config name="testVersion">8.1-</config>
 	<rule ref="PHPCompatibilityWP">
 		<severity>10</severity>
 	</rule>
