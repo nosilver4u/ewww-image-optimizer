@@ -431,7 +431,9 @@ class JS_Webp extends Page_Parser {
 			return $buffer;
 		}
 
-		$body_tags        = $this->get_elements_from_html( $buffer, 'body' );
+		// NOTE: we intentionally do not support plain <body> tags anymore as that can cause issues for code where <body> is mentioned in a comment,
+		// or somewhere that isn't an actually a real <body> tag.
+		$body_tags        = $this->get_elements_from_html( $buffer, 'body', PREG_OFFSET_CAPTURE );
 		$body_webp_script = '<script';
 		foreach ( $this->inline_script_attrs as $attr_name => $attr_value ) {
 			if ( empty( $attr_name ) || empty( $attr_value ) ) {
@@ -443,19 +445,29 @@ class JS_Webp extends Page_Parser {
 			$body_webp_script .= ' ' . $attr_name . '="' . \esc_attr( $attr_value ) . '"';
 		}
 		$body_webp_script .= '>if(typeof ewww_webp_supported==="undefined"){var ewww_webp_supported=!1}if(ewww_webp_supported){document.body.classList.add("webp-support")}</script>';
-		if (
-			apply_filters( 'ewwwio_insert_body_webp_script', true ) &&
-			$this->is_iterable( $body_tags ) &&
-			! empty( $body_tags[0] ) &&
-			false !== \strpos( $body_tags[0], '<body' ) &&
-			false === strpos( $body_tags[0], 'x-init' ) &&
-			false === strpos( $body_tags[0], 'x-data' ) &&
-			\str_ends_with( $body_tags[0], '=>' )
-		) {
-			// Add the WebP script right after the opening tag.
-			$buffer = \str_replace( $body_tags[0], $body_tags[0] . "\n" . $body_webp_script, $buffer );
-		} elseif ( apply_filters( 'ewwwio_insert_body_webp_script', true ) ) {
-			$buffer = \str_replace( '<body>', "<body>\n$body_webp_script", $buffer );
+		if ( apply_filters( 'ewwwio_insert_body_webp_script', true ) && $this->is_iterable( $body_tags ) ) {
+			foreach ( $body_tags as $tag ) {
+				if ( empty( $tag[0] ) ) {
+					continue;
+				}
+				if (
+					! \str_starts_with( $tag[0], '<body' ) ||
+					\str_contains( $tag[0], 'x-init' ) ||
+					\str_contains( $tag[0], 'x-data' ) ||
+					\str_ends_with( $tag[0], '=>' )
+				) {
+					continue;
+				}
+				// Grab all the HTML prior to this body tag, and reverse it for easier matching.
+				$pre_buffer = strrev( substr( $buffer, 0, $tag[1] ) );
+				// Check if there is a closing head tag, optionally preceded by whitespace, directly before this tag (at the beginning of $pre_buffer).
+				if ( \preg_match( '#\s*>daeh/<#i', $pre_buffer ) ) {
+					$insert_position = $tag[1] + \strlen( $tag[0] );
+					// Add the WebP script right after the opening body tag.
+					$buffer = \substr( $buffer, 0, $insert_position ) . "\n" . $body_webp_script . \substr( $buffer, $insert_position );
+					break;
+				}
+			}
 		}
 		$images = $this->get_images_from_html( \preg_replace( '/<(picture|noscript).*?\/\1>/s', '', $buffer ), false );
 		if ( ! empty( $images[0] ) && $this->is_iterable( $images[0] ) ) {
