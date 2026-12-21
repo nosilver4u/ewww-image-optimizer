@@ -4617,8 +4617,8 @@ function ewww_image_optimizer_easy_site_registered( $site_url ) {
 	$easyio_site_registered = false;
 	$easyio_site_id         = 0;
 
-	$cloud_key = ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' );
-	if ( ! empty( $cloud_key ) ) {
+	$api_key = ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' );
+	if ( ! empty( $api_key ) ) {
 		ewwwio_debug_message( "checking $site_url with Easy IO" );
 		$url = 'https://api.exactlywww.net/exactdn/show.php';
 		add_filter( 'http_headers_useragent', 'ewww_image_optimizer_cloud_useragent', PHP_INT_MAX );
@@ -4628,7 +4628,7 @@ function ewww_image_optimizer_easy_site_registered( $site_url ) {
 				'timeout'   => 30,
 				'sslverify' => false,
 				'body'      => array(
-					'api_key'  => $cloud_key,
+					'api_key'  => $api_key,
 					'site_url' => $site_url,
 				),
 			)

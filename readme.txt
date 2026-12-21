@@ -180,6 +180,7 @@ That's not a question, but since I made it up, I'll answer it. See this resource
 
 * changed: unified Premium & Premium Plus compression for PNG images with better compression
 * fixed: Easy IO fails to remove/merge S3 bucket path for JS/CSS and BuddyBoss videos
+* fixed: parsing of unquoted attributes in HTML_Tag (Lazy Load, Easy IO, JS/Picture WebP Delivery) props @iefken
 * improved: thumbnail creation for indexed PNG images, faster and better quality
 
 = 8.9.4 =
