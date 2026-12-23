@@ -87,13 +87,18 @@ class EWWWIO_Resize_Dimensions_Tests extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Creates a post with the given content.
+	 * Creates a post with the given content, stored as is.
 	 *
 	 * @param string $content Post content.
 	 * @return int The post ID.
 	 */
 	protected function create_post( $content ) {
-		return self::factory()->post->create( array( 'post_content' => $content ) );
+		global $wpdb;
+		$post_id = self::factory()->post->create();
+		// Written directly, since WordPress 7.2 reformats tags in content saved through wp_insert_post().
+		$wpdb->update( $wpdb->posts, array( 'post_content' => $content ), array( 'ID' => $post_id ) );
+		clean_post_cache( $post_id );
+		return $post_id;
 	}
 
 	/**
