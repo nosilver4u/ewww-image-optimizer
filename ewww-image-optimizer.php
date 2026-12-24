@@ -13,7 +13,7 @@ Plugin Name: EWWW Image Optimizer
 Plugin URI: https://wordpress.org/plugins/ewww-image-optimizer/
 Description: Comprehensive image optimization with WebP, AVIF, Lazy Load, and more. Optimize images automatically for Faster Sites and Happy Visitors.
 Author: Exactly WWW
-Version: 8.9.4
+Version: 8.9.4.2
 Requires at least: 6.8
 Requires PHP: 7.4
 Author URI: https://ewww.io/

@@ -156,7 +156,7 @@ class HTML_Tag extends Base {
 			return;
 		}
 		$this->debug_message( "checking '$fragment' for unquoted attributes" );
-		if ( \preg_match_all( '#(?P<space>\s)(?P<full>(?P<name>[^=\s\/>"\']+]+)(?:\s*=\s*(?P<value>[^"\'`=<>\s]+))?)#s', $fragment, $attr_matches, PREG_OFFSET_CAPTURE ) ) {
+		if ( \preg_match_all( '#(?P<space>\s)(?P<full>(?P<name>[^=\s\/>"\']+)(?:\s*=\s*(?P<value>[^"\'`=<>\s]+))?)#s', $fragment, $attr_matches, PREG_OFFSET_CAPTURE ) ) {
 			if ( ! empty( $attr_matches['full'] ) && ! empty( $attr_matches['name'] ) ) {
 				foreach ( $attr_matches['full'] as $key => $full_match ) {
 					if ( empty( $attr_matches['name'][ $key ][0] ) ) {
@@ -172,7 +172,7 @@ class HTML_Tag extends Base {
 						break;
 					}
 					$this->attributes[ $name_match ] = array(
-						'full'     => $attr_matches[0][ $key ][0],
+						'full'     => $full_match[0],
 						'length'   => \strlen( $full_match[0] ),
 						'position' => \strpos( $this->html, $full_match[0] ),
 						'space'    => isset( $attr_matches['space'][ $key ][0] ) && \strlen( $attr_matches['space'][ $key ][0] ) > 0 ? $attr_matches['space'][ $key ][0] : ' ',

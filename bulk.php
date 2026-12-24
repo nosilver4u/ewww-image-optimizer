@@ -2657,7 +2657,7 @@ function ewww_image_optimizer_bulk_loop( $hook = '', $delay = 0 ) {
 				add_filter( 'as3cf_pre_update_attachment_metadata', '__return_true' );
 				$meta_saved = wp_update_attachment_metadata( $image->attachment_id, $meta );
 				if ( ! $meta_saved ) {
-					ewwwio_debug_message( 'failed to save meta' );
+					ewwwio_debug_message( 'failed to save meta, or no changes' );
 				}
 			}
 		}

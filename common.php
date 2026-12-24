@@ -892,6 +892,12 @@ function ewww_image_optimizer_upgrade() {
 			ewww_image_optimizer_set_option( 'ewww_image_optimizer_jpg_level', 30 );
 			ewww_image_optimizer_set_option( 'ewww_image_optimizer_lossy_jpg_quality', 77 );
 		}
+		if (
+			get_option( 'ewww_image_optimizer_version' ) <= 895 &&
+			(int) ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ) > 40
+		) {
+			ewww_image_optimizer_set_option( 'ewww_image_optimizer_png_level', 40 );
+		}
 
 		if ( get_option( 'ewww_image_optimizer_local_mode' ) || get_site_option( 'ewww_image_optimizer_local_mode' ) ) {
 			update_option( 'ewww_image_optimizer_ludicrous_mode', true );
@@ -1012,7 +1018,7 @@ function ewww_image_optimizer_send_async_test_request() {
 		);
 	}
 	wp_cache_flush();
-	sleep( 1 );
+	sleep( 3 );
 	if ( ! ewww_image_optimizer_get_option( 'ewww_image_optimizer_background_optimization' ) ) {
 		return new WP_Error(
 			'ewwwio_async_test_failed',
@@ -1702,7 +1708,7 @@ function ewww_image_optimizer_migrate_settings_to_levels() {
 		ewww_image_optimizer_set_option( 'ewww_image_optimizer_png_level', 40 );
 	}
 	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_png' ) && ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' ) && ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_lossy' ) && ! ewww_image_optimizer_get_option( 'ewww_image_optimizer_lossy_fast' ) ) {
-		ewww_image_optimizer_set_option( 'ewww_image_optimizer_png_level', 50 );
+		ewww_image_optimizer_set_option( 'ewww_image_optimizer_png_level', 40 );
 	}
 	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_disable_gifsicle' ) ) {
 		ewww_image_optimizer_set_option( 'ewww_image_optimizer_gif_level', 0 );
@@ -3746,6 +3752,8 @@ function ewww_image_optimizer_cloud_restore_single_image( $image ) {
 	if ( $ssl ) {
 		$url = set_url_scheme( $url, 'https' );
 	}
+	$url = apply_filters( 'ewww_image_optimizer_api_restore_url', $url );
+	ewwwio_debug_message( "restoring image via $url" );
 	$result = wp_remote_post(
 		$url,
 		array(
@@ -3818,14 +3826,22 @@ function ewww_image_optimizer_delete( $id ) {
 	global $eio_backup;
 	global $wpdb;
 	$id = (int) $id;
+	// Check if table exists, since this function gets hooked in via unit tests where the table might have been removed.
+	$use_table = false;
+	if ( $wpdb->get_var( "SHOW TABLES LIKE '$wpdb->ewwwio_images'" ) === $wpdb->ewwwio_images ) {
+		$use_table = true;
+	}
+	$optimized_images = false;
 	// Finds non-meta images to remove from disk, and from db, as well as converted originals.
-	$optimized_images = $wpdb->get_results(
-		$wpdb->prepare(
-			"SELECT path,converted FROM $wpdb->ewwwio_images WHERE attachment_id = %d AND gallery = 'media'",
-			$id
-		),
-		ARRAY_A
-	);
+	if ( $use_table ) {
+		$optimized_images = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT path,converted FROM $wpdb->ewwwio_images WHERE attachment_id = %d AND gallery = 'media'",
+				$id
+			),
+			ARRAY_A
+		);
+	}
 	if ( $optimized_images ) {
 		if ( ewww_image_optimizer_iterable( $optimized_images ) ) {
 			foreach ( $optimized_images as $image ) {
@@ -3903,7 +3919,9 @@ function ewww_image_optimizer_delete( $id ) {
 			ewwwio_delete_file( $file_path );
 			$eio_backup->delete_local_backup( $file_path );
 			ewwwio_debug_message( "removing all db records for $file_path" );
-			$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $file_path ) ) );
+			if ( $use_table ) {
+				$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $file_path ) ) );
+			}
 		}
 	}
 	$file_path = get_attached_file( $id );
@@ -3926,11 +3944,15 @@ function ewww_image_optimizer_delete( $id ) {
 		}
 		$eio_backup->delete_local_backup( $orig_path );
 		ewwwio_debug_message( "removing all db records for $orig_path" );
-		$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $orig_path ) ) );
+		if ( $use_table ) {
+			$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $orig_path ) ) );
+		}
 	}
 	// Remove the regular image from the ewwwio_images tables.
 	ewwwio_debug_message( "removing all db records for $file_path" );
-	$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $file_path ) ) );
+	if ( $use_table ) {
+		$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $file_path ) ) );
+	}
 	// Resized versions, so we can continue.
 	if ( isset( $meta['sizes'] ) && ewww_image_optimizer_iterable( $meta['sizes'] ) ) {
 		// One way or another, $file_path is now set, and we can get the base folder name.
@@ -3950,7 +3972,9 @@ function ewww_image_optimizer_delete( $id ) {
 			}
 			$eio_backup->delete_local_backup( $base_dir . wp_basename( $data['file'] ) );
 			ewwwio_debug_message( "removing all db records for {$data['file']}" );
-			$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $base_dir . $data['file'] ) ) );
+			if ( $use_table ) {
+				$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $base_dir . $data['file'] ) ) );
+			}
 			// If the original resize is set, and still exists.
 			if ( ! empty( $data['orig_file'] ) && ewwwio_is_file( $base_dir . $data['orig_file'] ) ) {
 				unset( $srows );
@@ -3969,7 +3993,9 @@ function ewww_image_optimizer_delete( $id ) {
 					ewwwio_delete_file( $base_dir . $data['orig_file'] );
 					$eio_backup->delete_local_backup( $base_dir . $data['orig_file'] );
 					ewwwio_debug_message( "removing all db records for {$data['orig_file']}" );
-					$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $base_dir . $data['orig_file'] ) ) );
+					if ( $use_table ) {
+						$wpdb->delete( $wpdb->ewwwio_images, array( 'path' => ewww_image_optimizer_relativize_path( $base_dir . $data['orig_file'] ) ) );
+					}
 				}
 			}
 		}
@@ -4591,8 +4617,8 @@ function ewww_image_optimizer_easy_site_registered( $site_url ) {
 	$easyio_site_registered = false;
 	$easyio_site_id         = 0;
 
-	$cloud_key = ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' );
-	if ( ! empty( $cloud_key ) ) {
+	$api_key = ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' );
+	if ( ! empty( $api_key ) ) {
 		ewwwio_debug_message( "checking $site_url with Easy IO" );
 		$url = 'https://api.exactlywww.net/exactdn/show.php';
 		add_filter( 'http_headers_useragent', 'ewww_image_optimizer_cloud_useragent', PHP_INT_MAX );
@@ -4602,7 +4628,7 @@ function ewww_image_optimizer_easy_site_registered( $site_url ) {
 				'timeout'   => 30,
 				'sslverify' => false,
 				'body'      => array(
-					'api_key'  => $cloud_key,
+					'api_key'  => $api_key,
 					'site_url' => $site_url,
 				),
 			)
@@ -4867,10 +4893,10 @@ function ewww_image_optimizer_cloud_verify( $api_key, $cache = true ) {
 		// While the API may return an 'error' property/key, it has been standardized to always return a 'status'.
 		// The status may be any of the following: great, exceeded, exceeded quota, exceeded subkey, invalid, expired.
 		$valid_statuses = array( 'great', 'exceeded', 'exceeded quota', 'exceeded subkey' );
-		ewwwio_debug_message( "key status is $verified ($url)" );
+		ewwwio_debug_message( "key status is $key_status ($url)" );
 		if ( in_array( $key_status, $valid_statuses, true ) ) {
 			$verified = $key_status;
-			if ( false !== strpos( $verified, 'exceeded' ) ) {
+			if ( str_contains( $verified, 'exceeded' ) ) {
 				ewww_image_optimizer_set_option( 'ewww_image_optimizer_cloud_exceeded', time() + 300 );
 			}
 			delete_option( 'ewww_image_optimizer_cloud_key_invalid' );
@@ -5113,9 +5139,6 @@ function ewww_image_optimizer_cloud_optimizer( $file, $type, $convert = false, $
 		$lossy = 0;
 	} elseif ( 'image/png' === $type && ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ) >= 40 ) {
 		$lossy = 1;
-		if ( 40 === (int) ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ) ) {
-			$lossy_fast = 1;
-		}
 	} elseif ( 'image/jpeg' === $type && ewww_image_optimizer_get_option( 'ewww_image_optimizer_jpg_level' ) >= 30 ) {
 		$lossy = 1;
 	} elseif ( 'image/webp' === $type && ewww_image_optimizer_get_option( 'ewww_image_optimizer_webp_level' ) > 0 ) {
@@ -11459,6 +11482,15 @@ function ewwwio_debug_info() {
 	} else {
 		ewwwio_debug_message( 'automatic compression enabled' );
 	}
+	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' ) ) {
+		$api_url = 'http://api.exactlywww.net/v3/optimize/';
+		$ssl     = wp_http_supports( array( 'ssl' ) );
+		if ( $ssl ) {
+			$api_url = set_url_scheme( $api_url, 'https' );
+		}
+		$api_url = apply_filters( 'ewww_image_optimizer_api_optimize_url', $api_url );
+		ewwwio_debug_message( "optimizing images via $api_url" );
+	}
 	ewwwio_debug_message( 'JPG-only mode: ' . ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_jpg_only_mode' ) ? 'on' : 'off' ) );
 	ewwwio_debug_message( 'remove metadata: ' . ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_metadata_remove' ) ? 'on' : 'off' ) );
 	ewwwio_debug_message( 'image detective: ' . ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_image_detective' ) ? 'on' : 'off' ) );
@@ -14127,9 +14159,6 @@ AddType image/webp .webp</pre>
 								</option>
 								<option <?php disabled( $free_exec ); ?> value='40' <?php selected( ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ), 40 ); ?>>
 									<?php esc_html_e( 'Premium', 'ewww-image-optimizer' ) . ' ' . $maybe_api_level; ?>
-								</option>
-								<option <?php disabled( $disable_level ); ?> value='50' <?php selected( ewww_image_optimizer_get_option( 'ewww_image_optimizer_png_level' ), 50 ); ?>>
-									<?php esc_html_e( 'Premium Plus', 'ewww-image-optimizer' ); ?> *
 								</option>
 							</select>
 						</div>

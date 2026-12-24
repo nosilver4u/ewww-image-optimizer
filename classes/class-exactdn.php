@@ -598,19 +598,21 @@ class ExactDN extends Page_Parser {
 		}
 		$site_url = $this->content_url();
 
-		$url = 'http://api.exactlywww.net/exactdn/activate.php';
-		$ssl = \wp_http_supports( array( 'ssl' ) );
+		$api_key = ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' );
+		$api_url = 'http://api.exactlywww.net/exactdn/activate.php';
+		$ssl     = \wp_http_supports( array( 'ssl' ) );
 		if ( $ssl ) {
-			$url = \set_url_scheme( $url, 'https' );
+			$api_url = \set_url_scheme( $api_url, 'https' );
 		}
 		\add_filter( 'http_headers_useragent', array( $this, 'api_useragent' ), PHP_INT_MAX );
 		$result = \wp_remote_post(
-			$url,
+			$api_url,
 			array(
 				'timeout' => 10,
 				'body'    => array(
-					'site_url' => $site_url,
+					'api_key'  => $api_key,
 					'home_url' => \home_url(),
+					'site_url' => $site_url,
 				),
 			)
 		);
@@ -690,6 +692,7 @@ class ExactDN extends Page_Parser {
 		global $exactdn_activate_error;
 		$exactdn_activate_error = 'zone not verified';
 		// Primary check sends the test URL to the API for full verification.
+		$api_key = ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' );
 		$api_url = 'http://api.exactlywww.net/exactdn/verify.php';
 		$ssl     = \wp_http_supports( array( 'ssl' ) );
 		if ( $ssl ) {
@@ -707,9 +710,10 @@ class ExactDN extends Page_Parser {
 				array(
 					'timeout' => 10,
 					'body'    => array(
-						'alias'  => $domain,
-						'url'    => $test_url,
-						'origin' => $this->content_url(),
+						'alias'   => $domain,
+						'api_key' => $api_key,
+						'url'     => $test_url,
+						'origin'  => $this->content_url(),
 					),
 				)
 			);
@@ -4305,6 +4309,11 @@ class ExactDN extends Page_Parser {
 			}
 		} elseif ( empty( $parsed_url['query'] ) ) {
 			$parsed_url['query'] = \apply_filters( 'exactdn_version_string', 'm=' . $this->version );
+		}
+
+		if ( $this->remove_path && \str_starts_with( $parsed_url['path'], $this->remove_path ) ) {
+			$parsed_url['path'] = \substr( $parsed_url['path'], \strlen( $this->remove_path ) );
+			$this->debug_message( "trimming $this->remove_path from " . $parsed_url['path'] );
 		}
 
 		$exactdn_url = $scheme . '://' . $this->exactdn_domain . '/' . \ltrim( $parsed_url['path'], '/' ) . '?' . $parsed_url['query'];
