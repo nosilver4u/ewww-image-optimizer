@@ -19,7 +19,7 @@ class EWWWIO_Resize_Dimensions_Tests extends WP_UnitTestCase {
 	public static $test_jpg = '';
 
 	/**
-	 * Builds a 1200x900 JPG of random 20px blocks, so the resized copy is smaller on disk.
+	 * Installs the tools and builds a 1200x900 JPG of random 20px blocks, so the resized copy is smaller on disk.
 	 */
 	public static function set_up_before_class() {
 		parent::set_up_before_class();
@@ -37,6 +37,10 @@ class EWWWIO_Resize_Dimensions_Tests extends WP_UnitTestCase {
 		}
 		imagejpeg( $image, self::$test_jpg, 90 );
 		imagedestroy( $image );
+
+		// JPG level 10 turns on JPG handling and makes install_tools() include jpegtran.
+		ewww_image_optimizer_set_option( 'ewww_image_optimizer_jpg_level', 10 );
+		ewwwio()->local->install_tools();
 	}
 
 	/**
@@ -48,8 +52,6 @@ class EWWWIO_Resize_Dimensions_Tests extends WP_UnitTestCase {
 		ewww_image_optimizer_install_table();
 		add_filter( 'query', array( $this, '_create_temporary_tables' ) );
 		add_filter( 'ewww_image_optimizer_background_optimization', '__return_false' );
-		// Without a JPG level, EWWW treats JPG as an unsupported type and skips it.
-		ewww_image_optimizer_set_option( 'ewww_image_optimizer_jpg_level', 10 );
 		ewww_image_optimizer_set_option( 'ewww_image_optimizer_maxmediawidth', 0 );
 		ewww_image_optimizer_set_option( 'ewww_image_optimizer_maxmediaheight', 0 );
 		ewww_image_optimizer_set_option( 'ewww_image_optimizer_maxotherwidth', 0 );
@@ -266,12 +268,13 @@ class EWWWIO_Resize_Dimensions_Tests extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Removes the generated image.
+	 * Removes the generated image and the installed tools.
 	 */
 	public static function tear_down_after_class() {
 		if ( ewwwio_is_file( self::$test_jpg ) ) {
 			wp_delete_file( self::$test_jpg );
 		}
+		ewww_image_optimizer_remove_binaries();
 		parent::tear_down_after_class();
 	}
 }
