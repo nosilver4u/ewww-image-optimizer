@@ -36,7 +36,6 @@ class EWWWIO_Resize_Dimensions_Tests extends WP_UnitTestCase {
 			}
 		}
 		imagejpeg( $image, self::$test_jpg, 90 );
-		imagedestroy( $image );
 
 		// JPG level 10 turns on JPG handling and makes install_tools() include jpegtran.
 		ewww_image_optimizer_set_option( 'ewww_image_optimizer_jpg_level', 10 );
