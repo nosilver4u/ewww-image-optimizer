@@ -179,5 +179,6 @@ class EWWWIO_Resize_Tests extends WP_UnitTestCase {
 		if ( ewwwio_is_file( self::$test_gif ) ) {
 			wp_delete_file( self::$test_gif );
 		}
+		ewww_image_optimizer_remove_binaries();
 	}
 }
