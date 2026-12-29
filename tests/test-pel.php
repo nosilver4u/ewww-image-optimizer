@@ -26,6 +26,16 @@ class EWWWIO_Pel_Tests extends WP_UnitTestCase {
 	protected $files = array();
 
 	/**
+	 * Installs the tools.
+	 */
+	public static function set_up_before_class() {
+		parent::set_up_before_class();
+		// JPG level 10 turns on JPG handling and makes install_tools() include jpegtran.
+		ewww_image_optimizer_set_option( 'ewww_image_optimizer_jpg_level', 10 );
+		ewwwio()->local->install_tools();
+	}
+
+	/**
 	 * Creates the ewwwio_images table.
 	 */
 	public function set_up() {
@@ -33,9 +43,6 @@ class EWWWIO_Pel_Tests extends WP_UnitTestCase {
 		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
 		ewww_image_optimizer_install_table();
 		add_filter( 'query', array( $this, '_create_temporary_tables' ) );
-		ewww_image_optimizer_set_option( 'ewww_image_optimizer_jpg_level', 10 );
-		ewwwio()->local->install_tools();
-		ewwwio()->local->exec_check();
 	}
 
 	/**
@@ -60,7 +67,6 @@ class EWWWIO_Pel_Tests extends WP_UnitTestCase {
 			}
 		}
 		imagejpeg( $image, $file, 90 );
-		imagedestroy( $image );
 		$this->files[] = $file;
 
 		if ( $orientation ) {
@@ -102,7 +108,6 @@ class EWWWIO_Pel_Tests extends WP_UnitTestCase {
 	protected function hide_imagick( $hide ) {
 		foreach ( array( 'imagick_info' => $hide ? array( 'hidden' ) : array(), 'imagick_support' => false ) as $name => $value ) {
 			$property = new ReflectionProperty( 'EWWW\Base', $name );
-			$property->setAccessible( true );
 			$property->setValue( ewwwio(), $value );
 		}
 	}
@@ -171,5 +176,13 @@ class EWWWIO_Pel_Tests extends WP_UnitTestCase {
 			}
 		}
 		parent::tear_down();
+	}
+
+	/**
+	 * Removes the tools.
+	 */
+	public static function tear_down_after_class() {
+		ewww_image_optimizer_remove_binaries();
+		parent::tear_down_after_class();
 	}
 }
