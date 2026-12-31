@@ -362,6 +362,9 @@ final class Plugin extends Base {
 	public function plugins_compat() {
 		$this->debug_message( '<b>' . __METHOD__ . '()</b>' );
 
+		// EWWW IO sets no cookies: declare it to the WP Consent API, so that Site Health does not list it.
+		\add_filter( 'wp_consent_api_registered_' . EWWW_IMAGE_OPTIMIZER_PLUGIN_FILE_REL, '__return_true' );
+
 		if ( $this->get_option( 'ewww_image_optimizer_lazy_load' ) && $this->get_option( 'ewww_image_optimizer_ll_external_bg' ) ) {
 			$this->debug_message( 'requesting external parsing of CSS for background images via SWIS' );
 			add_filter( 'eio_lazify_external_css', '__return_true' );
