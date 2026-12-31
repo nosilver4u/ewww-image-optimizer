@@ -62,13 +62,6 @@ final class Plugin extends Base {
 	public $background_attachment_update;
 
 	/**
-	 * Background Process Flag object.
-	 *
-	 * @var object|Background_Process_Flag $background_flag
-	 */
-	public $background_flag;
-
-	/**
 	 * Background Process Image object.
 	 *
 	 * @var object|Background_Process_Image $background_image
@@ -81,13 +74,6 @@ final class Plugin extends Base {
 	 * @var object|Background_Process_Media $background_media
 	 */
 	public $background_media;
-
-	/**
-	 * Background Process Ngg object.
-	 *
-	 * @var object|Background_Process_Ngg $background_ngg
-	 */
-	public $background_ngg;
 
 	/**
 	 * Background Process Ngg2 object.
@@ -224,7 +210,7 @@ final class Plugin extends Base {
 			// The async classes have been modified to not use translations any earlier than init.
 			self::$instance->load_async_children();
 
-			// Load plugin compatibility functions for S3 Uploads, NextGEN, FlaGallery, and Nextcellent.
+			// Load plugin compatibility functions for S3 Uploads, and NextGEN.
 			\add_action( 'plugins_loaded', array( self::$instance, 'plugins_compat' ) );
 			// Initializes the plugin for admin interactions, like saving network settings and scheduling cron jobs.
 			\add_action( 'admin_init', array( self::$instance, 'admin_init' ) );
@@ -339,14 +325,10 @@ final class Plugin extends Base {
 		require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-async-test-request.php';
 		// Background attachment updating.
 		require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-background-process-attachment-update.php';
-		// Background optimization for GRAND FlaGallery.
-		require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-background-process-flag.php';
 		// Background optimization for individual images.
 		require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-background-process-image.php';
 		// Background optimization for the Media Library.
 		require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-background-process-media.php';
-		// Background optimization for Nextcellent.
-		require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-background-process-ngg.php';
 		// Background optimization for NextGEN Gallery.
 		require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-background-process-ngg2.php';
 	}
@@ -410,24 +392,7 @@ final class Plugin extends Base {
 						// Initialize the nextgen async/background class.
 						self::$instance->background_ngg2 = new Background_Process_Ngg2();
 						require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-ewww-nextgen.php';
-					} else {
-						\preg_match( '/\d+\.\d+\.(\d+)/', $ngg['Version'], $nextgen_minor_version );
-						if ( ! empty( $nextgen_minor_version[1] ) && $nextgen_minor_version[1] < 14 ) {
-							$this->debug_message( "NOT loading nextgen legacy support for $active_plugin" );
-						} elseif ( ! empty( $nextgen_minor_version[1] ) && $nextgen_minor_version[1] > 13 ) {
-							$this->debug_message( "loading nextcellent support for $active_plugin" );
-							// Initialize the nextcellent async/background class.
-							self::$instance->background_ngg = new Background_Process_Ngg();
-							require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-ewww-nextcellent.php';
-						}
 					}
-				}
-				if ( \strpos( $active_plugin, '/flag.php' ) || \strpos( $active_plugin, '\flag.php' ) ) {
-					$this->debug_message( "loading flagallery support for $active_plugin" );
-					// Initialize the flagallery async/background class.
-					self::$instance->background_flag = new Background_Process_Flag();
-					// Include the file that loads the grand flagallery optimization functions.
-					require_once EWWW_IMAGE_OPTIMIZER_PLUGIN_PATH . 'classes/class-ewww-flag.php';
 				}
 			}
 		}

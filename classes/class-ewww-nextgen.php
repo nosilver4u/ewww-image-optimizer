@@ -707,7 +707,10 @@ if ( ! class_exists( 'EWWW_Nextgen' ) ) {
 				<?php
 				if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' ) ) {
 					ewww_image_optimizer_cloud_verify( ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' ), false );
-					echo '<span id="ewww-bulk-credits-available" style="float:right">' . esc_html__( 'Image credits available:', 'ewww-image-optimizer' ) . ' ' . wp_kses_post( ewww_image_optimizer_cloud_quota() ) . '</span>';
+					$quota_info = ewww_image_optimizer_cloud_quota();
+					if ( $quota_info ) {
+						echo '<span id="ewww-bulk-credits-available" style="float:right">' . esc_html__( 'Image credits available:', 'ewww-image-optimizer' ) . ' ' . wp_kses_post( $quota_info ) . '</span>';
+					}
 					echo '<div style="clear:both;"></div>';
 				}
 				if ( ! ewww_image_optimizer_get_option( 'ewww_image_optimizer_backup_files' ) ) {

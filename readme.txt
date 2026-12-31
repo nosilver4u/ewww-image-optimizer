@@ -76,7 +76,7 @@ You may report security issues through our Patchstack Vulnerability Disclosure P
 
 = Bulk Optimize =
 
-Optimize images, all from a single page. This includes the Media Library, your theme, and a handful of pre-configured folders (see Optimize Everything Else below). GRAND FlaGallery, NextCellent and NextGEN have their own Bulk Optimize pages.
+Optimize images, all from a single page. This includes the Media Library, your theme, and a handful of pre-configured folders (see Optimize Everything Else below). NextGEN Gallery has its own Bulk Optimize page.
 
 = Optimize Everything Else =
 
@@ -84,7 +84,7 @@ Configure any folder within your WordPress install to optimize images. The Bulk 
 
 = Plugin Compatibility =
 
-EWWW Image Optimizer has been tested with thousands of [plugins and themes](https://docs.ewww.io/article/84-plugin-compatibility), here are just a few of the most common ones: BuddyPress (Activity Plus add-on too), Cloudinary, Easy Watermark, FileBird, FooGallery, GD bbPress Attachments, GRAND FlAGallery, Gmedia Photo Gallery, MediaPress, Meta Slider, Microsoft Azure Storage, MyArcadePlugin, NextGEN Gallery, Regenerate Thumbnails, [Weglot](https://weglot.com/integrations/wordpress-translation-plugin/demo/), WP Offload Media, [WPML](https://wpml.org/plugin/ewww-image-optimizer/), WP Retina 2x, WP RSS Aggregator, WP Symposium, [and more...](https://docs.ewww.io/article/84-plugin-compatibility)
+EWWW Image Optimizer has been tested with thousands of [plugins and themes](https://docs.ewww.io/article/84-plugin-compatibility), here are just a few of the most common ones: BuddyPress (Activity Plus add-on too), Cloudinary, Easy Watermark, FileBird, FooGallery, GD bbPress Attachments, Gmedia Photo Gallery, MediaPress, Meta Slider, Microsoft Azure Storage, MyArcadePlugin, NextGEN Gallery, Regenerate Thumbnails, [Weglot](https://weglot.com/integrations/wordpress-translation-plugin/demo/), WP Offload Media, [WPML](https://wpml.org/plugin/ewww-image-optimizer/), WP Retina 2x, WP RSS Aggregator, WP Symposium, [and more...](https://docs.ewww.io/article/84-plugin-compatibility)
 
 = WebP Images =
 
@@ -183,6 +183,8 @@ That's not a question, but since I made it up, I'll answer it. See this resource
 * fixed: Easy IO fails to remove/merge S3 bucket path for JS/CSS and BuddyBoss videos
 * fixed: parsing of unquoted attributes in HTML_Tag (Lazy Load, Easy IO, JS/Picture WebP Delivery) props @iefken
 * improved: thumbnail creation for indexed PNG images, faster and better quality
+* removed: direct support for GRAND FlaGallery, use Folders to Optimize setting instead
+* removed: direct support for NextCellent Gallery, use Folders to Optimize setting instead
 
 = 8.9.4 =
 *Release Date - December 4, 2024*

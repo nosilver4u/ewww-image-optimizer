@@ -23,10 +23,9 @@ class EWWWIO_CLI extends WP_CLI_Command {
 	 * ## OPTIONS
 	 *
 	 * <library>
-	 * : valid values are 'all' (default), 'media', 'nextgen', and 'flagallery'
+	 * : valid values are 'all' (default), 'media', or 'nextgen'
 	 * : media: Media Library, theme, and configured folders
-	 * : nextgen: Nextcellent and NextGEN 2.x
-	 * : flagallery: Grand FlAGallery
+	 * : nextgen: NextGEN 2+
 	 *
 	 * <delay>
 	 * : optional, number of seconds to pause between images
@@ -71,8 +70,7 @@ class EWWWIO_CLI extends WP_CLI_Command {
 			$media_resume = get_option( 'ewww_image_optimizer_bulk_resume' );
 			if (
 				( ! empty( $media_resume ) && 'scanning' !== $media_resume ) ||
-				get_option( 'ewww_image_optimizer_bulk_ngg_resume', '' ) ||
-				get_option( 'ewww_image_optimizer_bulk_flag_resume', '' )
+				get_option( 'ewww_image_optimizer_bulk_ngg_resume', '' )
 			) {
 				WP_CLI::line( __( 'Resuming previous operation.', 'ewww-image-optimizer' ) );
 			}
@@ -108,7 +106,6 @@ class EWWWIO_CLI extends WP_CLI_Command {
 					update_option( 'ewww_image_optimizer_bulk_foreground', '' );
 					update_option( 'ewww_image_optimizer_aux_resume', '' );
 					update_option( 'ewww_image_optimizer_bulk_ngg_resume', '' );
-					update_option( 'ewww_image_optimizer_bulk_flag_resume', '' );
 					ewww_image_optimizer_delete_pending();
 					WP_CLI::line( __( 'Bulk status has been reset, starting from the beginning.', 'ewww-image-optimizer' ) );
 				}
@@ -128,15 +125,6 @@ class EWWWIO_CLI extends WP_CLI_Command {
 					list( $fullsize_count, $resize_count ) = ewww_image_optimizer_count_images_to_optimize( 'ngg' );
 					/* translators: 1-2: number of images */
 					WP_CLI::line( 'Nextgen: ' . sprintf( __( '%1$d images have been selected, with %2$d resized versions.', 'ewww-image-optimizer' ), $fullsize_count, $resize_count ) );
-				} elseif ( class_exists( 'EWWW_Nextcellent' ) ) {
-					$attachments = $this->scan_nextcellent();
-					/* translators: %d: number of images */
-					WP_CLI::line( 'Nextgen: ' . sprintf( _n( 'There is %d image ready to optimize.', 'There are %d images ready to optimize.', count( $attachments ), 'ewww-image-optimizer' ), count( $attachments ) ) );
-				}
-				if ( class_exists( 'EWWW_Flag' ) ) {
-					list( $fullsize_count, $resize_count ) = ewww_image_optimizer_count_images_to_optimize( 'flag' );
-					/* translators: 1-2: number of images */
-					WP_CLI::line( 'FlAGallery: ' . sprintf( __( '%1$d images have been selected, with %2$d resized versions.', 'ewww-image-optimizer' ), $fullsize_count, $resize_count ) );
 				}
 				if ( empty( $assoc_args['noprompt'] ) && $pending_count ) {
 					/* translators: %d: number of images */
@@ -163,12 +151,6 @@ class EWWWIO_CLI extends WP_CLI_Command {
 				$this->bulk_media_cleanup();
 				if ( class_exists( 'EWWW_Nextgen' ) ) {
 					$this->bulk_ngg( $delay );
-				} elseif ( class_exists( 'EWWW_Nextcellent' ) ) {
-					$attachments = $this->scan_nextcellent();
-					$this->bulk_nextcellent( $delay, $attachments );
-				}
-				if ( class_exists( 'EWWW_Flag' ) ) {
-					$this->bulk_flag( $delay );
 				}
 				break;
 			case 'media':
@@ -227,31 +209,8 @@ class EWWWIO_CLI extends WP_CLI_Command {
 						WP_CLI::confirm( sprintf( __( '%1$d images have been selected, with %2$d resized versions.', 'ewww-image-optimizer' ), $fullsize_count, $resize_count ) );
 					}
 					$this->bulk_ngg( $delay );
-				} elseif ( class_exists( 'EWWW_Nextcellent' ) ) {
-					$attachments = $this->scan_nextcellent();
-					if ( empty( $assoc_args['noprompt'] ) ) {
-						/* translators: %d: number of images */
-						WP_CLI::confirm( sprintf( _n( 'There is %d image ready to optimize.', 'There are %d images ready to optimize.', count( $attachments ), 'ewww-image-optimizer' ), count( $attachments ) ) );
-					}
-					$this->bulk_nextcellent( $delay, $attachments );
 				} else {
-					WP_CLI::error( __( 'NextGEN/Nextcellent not installed.', 'ewww-image-optimizer' ) );
-				}
-				break;
-			case 'flagallery':
-				if ( $ewww_reset ) {
-					update_option( 'ewww_image_optimizer_bulk_flag_resume', '' );
-					WP_CLI::line( __( 'Bulk status has been reset, starting from the beginning.', 'ewww-image-optimizer' ) );
-				}
-				if ( class_exists( 'EWWW_Flag' ) ) {
-					list( $fullsize_count, $resize_count ) = ewww_image_optimizer_count_images_to_optimize( 'flag' );
-					if ( empty( $assoc_args['noprompt'] ) ) {
-						/* translators: 1-2: number of images */
-						WP_CLI::confirm( 'FlAGallery: ' . sprintf( __( '%1$d images have been selected, with %2$d resized versions.', 'ewww-image-optimizer' ), $fullsize_count, $resize_count ) );
-					}
-					$this->bulk_flag( $delay );
-				} else {
-					WP_CLI::error( __( 'Grand Flagallery not installed.', 'ewww-image-optimizer' ) );
+					WP_CLI::error( __( 'NextGEN Gallery not detected.', 'ewww-image-optimizer' ) );
 				}
 				break;
 			default:
@@ -260,7 +219,6 @@ class EWWWIO_CLI extends WP_CLI_Command {
 					update_option( 'ewww_image_optimizer_bulk_foreground', '' );
 					update_option( 'ewww_image_optimizer_aux_resume', '' );
 					update_option( 'ewww_image_optimizer_bulk_ngg_resume', '' );
-					update_option( 'ewww_image_optimizer_bulk_flag_resume', '' );
 					WP_CLI::success( __( 'Bulk status has been reset, the next bulk operation will start from the beginning.', 'ewww-image-optimizer' ) );
 				} else {
 					WP_CLI::line( __( 'Please specify a valid library option, see "wp-cli help ewwwio optimize" for more information.', 'ewww-image-optimizer' ) );
@@ -610,85 +568,6 @@ class EWWWIO_CLI extends WP_CLI_Command {
 	}
 
 	/**
-	 * Bulk Optimize all GRAND FlaGallery uploads from WP-CLI.
-	 *
-	 * @global object $wpdb
-	 *
-	 * @param int $delay Number of seconds to pause between images.
-	 */
-	private function bulk_flag( $delay = 0 ) {
-		$ids = null;
-		if ( get_option( 'ewww_image_optimizer_bulk_flag_resume' ) ) {
-			// If there is an operation to resume, get those IDs from the db.
-			$ids = get_option( 'ewww_image_optimizer_bulk_flag_attachments' );
-		} else {
-			// Otherwise, if we are on the main bulk optimize page, just get all the IDs available.
-			global $wpdb;
-			$ids = $wpdb->get_col( "SELECT pid FROM $wpdb->flagpictures ORDER BY sortorder ASC" );
-			// Store the IDs to optimize in the options table of the db.
-			update_option( 'ewww_image_optimizer_bulk_flag_attachments', $ids, false );
-		}
-		$attachments = $ids; // Use this separately to keep track of progress in the db.
-		// Set the resume flag to indicate the bulk operation is in progress.
-		update_option( 'ewww_image_optimizer_bulk_flag_resume', 'true' );
-		// Need this file to work with flag meta.
-		require_once WP_CONTENT_DIR . '/plugins/flash-album-gallery/lib/meta.php';
-		if ( ! ewww_image_optimizer_iterable( $ids ) ) {
-			WP_CLI::line( __( 'You do not appear to have uploaded any images yet.', 'ewww-image-optimizer' ) );
-			return;
-		}
-		foreach ( $ids as $id ) {
-			if ( ewww_image_optimizer_function_exists( 'sleep' ) ) {
-				sleep( $delay );
-			}
-			// Record the starting time for the current image (in microseconds).
-			$started = microtime( true );
-			// Retrieve the meta for the current ID.
-			$meta               = new flagMeta( $id );
-			$file_path          = $meta->image->imagePath;
-			$ewww_image         = new EWWW_Image( $id, 'flag', $file_path );
-			$ewww_image->resize = 'full';
-			// Optimize the full-size version.
-			$fres = ewww_image_optimizer( $file_path, 3, false, false, true );
-			WP_CLI::line( __( 'Optimized image:', 'ewww-image-optimizer' ) . ' ' . esc_html( $meta->image->filename ) );
-			/* translators: %s: compression results */
-			WP_CLI::line( sprintf( __( 'Full size – %s', 'ewww-image-optimizer' ), html_entity_decode( $fres[1] ) ) );
-			if ( ! empty( $meta->image->meta_data['webview'] ) ) {
-				// Determine path of the webview.
-				$web_path           = $meta->image->webimagePath;
-				$ewww_image         = new EWWW_Image( $id, 'flag', $web_path );
-				$ewww_image->resize = 'webview';
-				$wres               = ewww_image_optimizer( $web_path, 3, false, true );
-				/* translators: %s: compression results */
-				WP_CLI::line( sprintf( __( 'Optimized size – %s', 'ewww-image-optimizer' ), html_entity_decode( $wres[1] ) ) );
-			}
-			$thumb_path         = $meta->image->thumbPath;
-			$ewww_image         = new EWWW_Image( $id, 'flag', $thumb_path );
-			$ewww_image->resize = 'thumbnail';
-			// Optimize the thumbnail.
-			$tres = ewww_image_optimizer( $thumb_path, 3, false, true );
-			/* translators: %s: compression results */
-			WP_CLI::line( sprintf( __( 'Thumbnail – %s', 'ewww-image-optimizer' ), html_entity_decode( $tres[1] ) ) );
-			// Determine how much time the image took to process...
-			$elapsed = microtime( true ) - $started;
-			// and output it to the user.
-			/* translators: %s: localized number of seconds */
-			WP_CLI::line( sprintf( _n( 'Elapsed: %s second', 'Elapsed: %s seconds', $elapsed, 'ewww-image-optimizer' ), number_format_i18n( $elapsed, 2 ) ) );
-			// Take the first image off the list.
-			if ( ! empty( $attachments ) ) {
-				array_shift( $attachments );
-			}
-			// And send the list back to the db.
-			update_option( 'ewww_image_optimizer_bulk_flag_attachments', $attachments, false );
-		} // End foreach().
-		// Reset the bulk flags in the db...
-		update_option( 'ewww_image_optimizer_bulk_flag_resume', '' );
-		update_option( 'ewww_image_optimizer_bulk_flag_attachments', '', false );
-		// and let the user know we are done.
-		WP_CLI::success( __( 'Finished Optimization!', 'ewww-image-optimizer' ) );
-	}
-
-	/**
 	 * Bulk Optimize all NextGEN uploads from WP-CLI.
 	 *
 	 * @global object $wpdb
@@ -764,75 +643,6 @@ class EWWWIO_CLI extends WP_CLI_Command {
 			update_option( 'ewww_image_optimizer_bulk_ngg_attachments', $attachments, false );
 		} // End foreach().
 
-		// Reset all the bulk options in the db.
-		update_option( 'ewww_image_optimizer_bulk_ngg_resume', '' );
-		update_option( 'ewww_image_optimizer_bulk_ngg_attachments', '', false );
-		WP_CLI::success( __( 'Finished Optimization!', 'ewww-image-optimizer' ) );
-	}
-
-	/**
-	 * Search for all Nextcellent uploads using WP-CLI command.
-	 *
-	 * @global object $wpdb
-	 */
-	private function scan_nextcellent() {
-		$images = null;
-		if ( get_option( 'ewww_image_optimizer_bulk_ngg_resume' ) ) {
-			// If we have an operation to resume...
-			// get the list of attachment IDs from the queue.
-			$images = get_option( 'ewww_image_optimizer_bulk_ngg_attachments' );
-		} else {
-			// Otherwise, get all the images in the db.
-			global $wpdb;
-			$images = $wpdb->get_col( "SELECT pid FROM $wpdb->nggpictures ORDER BY sortorder ASC" );
-		}
-
-		// Store the image IDs to process in the queue.
-		update_option( 'ewww_image_optimizer_bulk_ngg_attachments', $images, false );
-		return $images;
-	}
-
-	/**
-	 * Bulk Optimize all Nextcellent uploads from WP-CLI.
-	 *
-	 * @param int   $delay Number of seconds to pause between images.
-	 * @param array $attachments A list of image IDs to optimize.
-	 */
-	private function bulk_nextcellent( $delay, $attachments ) {
-		global $ewwwngg;
-		ewwwio()->defer = false;
-		// Toggle the resume flag to indicate an operation is in progress.
-		update_option( 'ewww_image_optimizer_bulk_ngg_resume', 'true' );
-		// Need this file to work with metadata.
-		require_once WP_CONTENT_DIR . '/plugins/nextcellent-gallery-nextgen-legacy/lib/meta.php';
-		foreach ( $attachments as $id ) {
-			if ( ewww_image_optimizer_function_exists( 'sleep' ) ) {
-				sleep( $delay );
-			}
-			// Find out what time we started, in microseconds.
-			$started = microtime( true );
-			// Optimize by ID.
-			list( $fres, $tres ) = $ewwwngg->ewww_ngg_optimize( $id );
-			if ( $fres[0] ) {
-				// Output the results of the optimization.
-				WP_CLI::line( __( 'Optimized image:', 'ewww-image-optimizer' ) . $fres[0] );
-			}
-			/* translators: %s: compression results */
-			WP_CLI::line( sprintf( __( 'Full size - %s', 'ewww-image-optimizer' ), html_entity_decode( $fres[1] ) ) );
-			// Output the results of the thumb optimization.
-			/* translators: %s: compression results */
-			WP_CLI::line( sprintf( __( 'Thumbnail - %s', 'ewww-image-optimizer' ), html_entity_decode( $tres[1] ) ) );
-			// Output how much time we spent.
-			$elapsed = microtime( true ) - $started;
-			/* translators: %s: number of seconds */
-			WP_CLI::line( sprintf( _n( 'Elapsed: %s second', 'Elapsed: %s seconds', $elapsed, 'ewww-image-optimizer' ), number_format_i18n( $elapsed, 2 ) ) );
-			// Remove the first item.
-			if ( ! empty( $attachments ) ) {
-				array_shift( $attachments );
-			}
-			// and store the list back in the db queue.
-			update_option( 'ewww_image_optimizer_bulk_ngg_attachments', $attachments, false );
-		} // End foreach().
 		// Reset all the bulk options in the db.
 		update_option( 'ewww_image_optimizer_bulk_ngg_resume', '' );
 		update_option( 'ewww_image_optimizer_bulk_ngg_attachments', '', false );

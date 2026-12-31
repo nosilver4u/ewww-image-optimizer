@@ -118,8 +118,8 @@ class Tracking {
 		$data['bytes_saved']      = $total_savings;
 
 		$data['nextgen']          = \class_exists( '\EWWW_Nextgen' ) ? true : false;
-		$data['nextcellent']      = \class_exists( '\EWWW_Nextcellent' ) ? true : false;
-		$data['flagallery']       = \class_exists( '\EWWW_Flag' ) ? true : false;
+		$data['nextcellent']      = false;
+		$data['flagallery']       = false;
 		$data['memory_limit']     = \ewwwio_memory_limit();
 		$data['time_limit']       = (int) \ini_get( 'max_execution_time' );
 		$data['operating_system'] = \ewwwio()->function_exists( '\php_uname' ) ? \php_uname( 's' ) : '';

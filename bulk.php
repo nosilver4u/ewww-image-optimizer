@@ -751,7 +751,7 @@ function ewww_image_optimizer_resume_queue() {
  * For the media library, returns a simple count of the number of attachments. For other galleries,
  * counts the number of thumbnails/resizes along with how many of each need to be optimized.
  *
- * @param string $gallery Bulk page that is calling the function. Accepts 'media', 'ngg', and 'flag'.
+ * @param string $gallery Bulk page that is calling the function. Accepts 'media' or 'ngg'.
  * @return int|array {
  *     The image count(s) found during the search.
  *
@@ -840,55 +840,6 @@ function ewww_image_optimizer_count_images_to_optimize( $gallery = 'media' ) {
 				}
 				$attachments = $wpdb->get_col( "SELECT meta_data FROM $wpdb->nggpictures $attachment_query LIMIT $offset, $max_query" ); // phpcs:ignore WordPress.DB.PreparedSQL
 			} // End while().
-			break;
-		case 'flag':
-			if ( ! empty( $_REQUEST['doaction'] ) || get_option( 'ewww_image_optimizer_bulk_flag_resume' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-				// Retrieve the attachment IDs that were pre-loaded in the database.
-				$attachment_ids = get_option( 'ewww_image_optimizer_bulk_flag_attachments' );
-				if ( is_array( $attachment_ids ) ) {
-					// Use array_map to convert all values to positive integers, and array_filter to remove any left-over empty values.
-					$attachment_ids = array_filter( array_map( 'absint', $attachment_ids ) );
-
-					while ( $attachment_ids && strlen( $attachment_query ) < $max_query_length ) {
-						$attachment_query .= "'" . array_pop( $attachment_ids ) . "',";
-						++$attachment_query_count;
-					}
-					$attachment_query = 'WHERE pid IN (' . substr( $attachment_query, 0, -1 ) . ')';
-					$max_query        = $attachment_query_count;
-				} else {
-					$attachment_ids = array();
-				}
-			}
-			$offset      = 0;
-			$attachments = $wpdb->get_col( "SELECT meta_data FROM $wpdb->flagpictures $attachment_query LIMIT $offset, $max_query" ); // phpcs:ignore WordPress.DB.PreparedSQL
-			while ( $attachments ) {
-				foreach ( $attachments as $attachment ) {
-					$meta = unserialize( $attachment );
-					if ( ! is_array( $meta ) ) {
-						continue;
-					}
-					if ( ! empty( $meta['webview'] ) ) {
-						++$resize_count;
-					}
-					if ( ! empty( $meta['thumbnail'] ) ) {
-						++$resize_count;
-					}
-				}
-				$full_count += count( $attachments );
-				$offset     += $max_query;
-				if ( ! empty( $attachment_ids ) ) {
-					$attachment_query       = '';
-					$attachment_query_count = 0;
-					$offset                 = 0;
-					while ( $attachment_ids && strlen( $attachment_query ) < $max_query_length ) {
-						$attachment_query .= "'" . array_pop( $attachment_ids ) . "',";
-						++$attachment_query_count;
-					}
-					$attachment_query = 'WHERE pid IN (' . substr( $attachment_query, 0, -1 ) . ')';
-					$max_query        = $attachment_query_count;
-				}
-				$attachments = $wpdb->get_col( "SELECT meta_data FROM $wpdb->flagpictures $attachment_query LIMIT $offset, $max_query" ); // phpcs:ignore WordPress.DB.PreparedSQL
-			}
 			break;
 	} // End switch().
 	if ( empty( $full_count ) && ! empty( $attachment_ids ) ) {
@@ -2188,8 +2139,11 @@ function ewww_image_optimizer_bulk_quota_update() {
 	}
 	ewwwio_ob_clean();
 	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' ) ) {
-		/* translators: %s: information about the number of API credits remaining, if applicable */
-		printf( esc_html__( 'Image credits available: %s', 'ewww-image-optimizer' ), wp_kses_post( ewww_image_optimizer_cloud_quota() ) );
+		$quota_info = ewww_image_optimizer_cloud_quota();
+		if ( ! empty( $quota_info ) ) {
+			/* translators: %s: information about the number of API credits remaining, if applicable */
+			printf( esc_html__( 'Image credits available: %s', 'ewww-image-optimizer' ), wp_kses_post( $quota_info ) );
+		}
 	}
 	ewwwio_memory( __FUNCTION__ );
 	die();

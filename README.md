@@ -47,7 +47,7 @@ You may report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 ### Bulk Optimize
 
-Optimize all your images from a single page using the Bulk Scanner. This includes the Media Library, your theme, and a handful of pre-configured folders (see Optimize Everything Else below). Officially supported galleries (GRAND FlaGallery, NextCellent and NextGEN) have their own Bulk Optimize pages.
+Optimize all your images from a single page using the Bulk Scanner. This includes the Media Library, your theme, and a handful of pre-configured folders (see Optimize Everything Else below). NextGEN Gallery has its own Bulk Optimize page.
 
 
 ### Optimize Everything Else
@@ -83,21 +83,6 @@ All images uploaded and cached by FooGallery are automatically optimized. Previo
 ### NextGEN Gallery
 
 Features optimization on upload capability, re-optimization, and bulk optimizing. The NextGEN Bulk Optimize function is located near the bottom of the NextGEN menu, and will optimize all images in all galleries. It is also possible to optimize groups of images in a gallery, or multiple galleries at once.
-
-
-### NextCellent Gallery
-
-Features all the same capability as NextGEN, and is the continuation of legacy (1.9.x) NextGEN support.
-
-
-### GRAND Flash Album Gallery
-
-Features optimization on upload capability, re-optimization, and bulk optimizing. The Bulk Optimize function is located near the bottom of the FlAGallery menu, and will optimize all images in all galleries. It is also possible to optimize groups of images in a gallery, or multiple galleries at once.
-
-
-### Image Store
-
-Uploads are automatically optimized. Look for Optimize under the Image Store (Galleries) menu to see status of optimization and for re-optimization and bulk-optimization options. Using the Bulk Optimization tool under Media Library automatically includes all Image Store uploads.
 
 
 ### CDN Support

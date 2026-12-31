@@ -2187,7 +2187,7 @@ function ewww_image_optimizer_aux_images_scan( $hook = '' ) {
 		ewwwio_memory( __FUNCTION__ );
 		/* translators: %s: number of images */
 		$ready_msg = sprintf( esc_html( _n( 'There is %s image ready to optimize.', 'There are %s images ready to optimize.', $image_count, 'ewww-image-optimizer' ) ), '<span class="ready-to-optimize-count" style="font-weight:bold">' . number_format_i18n( $image_count ) . '</span>' );
-		if ( is_array( $usage ) && ! $usage['metered'] && ! $usage['unlimited'] ) {
+		if ( is_array( $usage ) && ! $usage['metered'] && ! $usage['unlimited'] && ( empty( $usage['sub_key'] ) || ! empty( $usage['licensed'] ) ) ) {
 			$credits_available = $usage['licensed'] - $usage['consumed'];
 			if ( $credits_available < $image_count ) {
 				$ready_msg .= ' ' . esc_html__( 'You do not appear to have enough image credits to complete this operation.', 'ewww-image-optimizer' );

@@ -183,7 +183,7 @@ class EWWW_Image {
 	 * @global object $wpdb
 	 *
 	 * @param int    $id Optional. The attachment ID to search for.
-	 * @param string $gallery Optional. The type of image to work with. Accepts 'media', 'nextgen', 'flag', or 'nextcellent'.
+	 * @param string $gallery Optional. The type of image to work with. Accepts 'media' or 'nextgen'. Used to be others, not anymore.
 	 *                        Otherwise, $id is the direct record id in ewwwio_images.
 	 * @param string $path Optional. The absolute path to an image.
 	 */

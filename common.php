@@ -838,9 +838,7 @@ function ewww_image_optimizer_upgrade() {
 			ewww_image_optimizer_delete_pending();
 
 			// Make sure some of our options are not autoloaded (since they can be huge).
-			$bulk_attachments = get_option( 'ewww_image_optimizer_flag_attachments', '' );
 			delete_option( 'ewww_image_optimizer_flag_attachments' );
-			add_option( 'ewww_image_optimizer_flag_attachments', $bulk_attachments, '', 'no' );
 			$bulk_attachments = get_option( 'ewww_image_optimizer_ngg_attachments', '' );
 			delete_option( 'ewww_image_optimizer_ngg_attachments' );
 			add_option( 'ewww_image_optimizer_ngg_attachments', $bulk_attachments, '', 'no' );
@@ -1585,8 +1583,8 @@ function ewww_image_optimizer_install_table() {
 	/*
 	 * Create a table with 15 columns:
 	 * id: unique for each record/image,
-	 * attachment_id: the unique id within the media library, nextgen, or flag
-	 * gallery: 'media', 'nextgen', 'nextcell', or 'flag',
+	 * attachment_id: the unique id within the media library, or nextgen
+	 * gallery: 'media' or 'nextgen',
 	 * resize: size of the image,
 	 * path: filename of the image, potentially replaced with ABSPATH or WP_CONTENT_DIR,
 	 * converted: filename of the image before conversion,
@@ -1632,8 +1630,8 @@ function ewww_image_optimizer_install_table() {
 	/*
 	 * Create a table with 5 columns:
 	 * id: unique for each record/image,
-	 * attachment_id: the unique id within the media library, nextgen, or flag
-	 * gallery: 'media', 'nextgen', 'nextcell', 'flag', plus -async variants.
+	 * attachment_id: the unique id within the media library or nextgen gallery.
+	 * gallery: 'media', 'nextgen', and -async variants.
 	 * scanned: 1 if the image is queued for optimization, 0 if it still needs scanning.
 	 * new: 1 if the image is a 'new' upload queued for optimization, 0 otherwise.
 	 */
@@ -5004,9 +5002,13 @@ function ewww_image_optimizer_cloud_quota( $raw = false ) {
 		if ( ! empty( $quota['status'] ) && 'expired' === $quota['status'] ) {
 			return '';
 		}
-		ewwwio_memory( __FUNCTION__ );
 		if ( $raw ) {
 			return $quota;
+		}
+		// If a sub key has no limit, show no output. The quota for the parent account doesn't need to be exposed, and the usage thus has no context/reference point.
+		// Also, this will be the case for self-hosted instances, where usage is effectively unlimited.
+		if ( ! empty( $quota['sub_key'] ) && empty( $quota['licensed'] ) ) {
+			return '';
 		}
 		if ( ! empty( $quota['unlimited'] ) && $quota['consumed'] >= 0 && isset( $quota['soft_cap'] ) ) {
 			$consumed  = (int) $quota['consumed'];
@@ -5021,14 +5023,16 @@ function ewww_image_optimizer_cloud_quota( $raw = false ) {
 				$consumed,
 				$soft_cap
 			);
-		} elseif ( ! $quota['licensed'] && $quota['consumed'] > 0 ) {
+		}
+		if ( ! $quota['licensed'] && $quota['consumed'] > 0 ) {
 			return sprintf(
 				/* translators: 1: Number of images 2: Number of days until renewal */
 				_n( 'optimized %1$d images, renewal is in %2$d day.', 'optimized %1$d images, renewal is in %2$d days.', $quota['days'], 'ewww-image-optimizer' ),
 				$quota['consumed'],
 				$quota['days']
 			);
-		} elseif ( ! $quota['licensed'] && $quota['consumed'] < 0 ) {
+		}
+		if ( ! $quota['licensed'] && $quota['consumed'] < 0 ) {
 			if ( ! empty( $quota['soft_cap'] ) ) {
 				$quota['consumed'] = $quota['soft_cap'] - $quota['consumed'];
 			}
@@ -5037,25 +5041,27 @@ function ewww_image_optimizer_cloud_quota( $raw = false ) {
 				_n( '%1$d image credit remaining.', '%1$d image credits remaining.', abs( $quota['consumed'] ), 'ewww-image-optimizer' ),
 				abs( $quota['consumed'] )
 			);
-		} elseif ( $quota['licensed'] > 0 && $quota['consumed'] <= 0 ) {
+		}
+		if ( $quota['licensed'] > 0 && $quota['consumed'] <= 0 ) {
 			$real_quota = (int) $quota['licensed'] - (int) $quota['consumed'];
 			return sprintf(
 				/* translators: 1: Number of image credits for the compression API */
 				_n( '%1$d image credit remaining.', '%1$d image credits remaining.', $real_quota, 'ewww-image-optimizer' ),
 				$real_quota
 			);
-		} elseif ( ! $quota['licensed'] && ! $quota['consumed'] && ! $quota['days'] && ! $quota['metered'] ) {
-			return __( 'no credits remaining, please purchase more.', 'ewww-image-optimizer' );
-		} else {
-			return sprintf(
-				/* translators: 1: Number of image credits used 2: Number of image credits available 3: days until subscription renewal */
-				_n( 'used %1$d of %2$d, usage will reset in %3$d day.', 'used %1$d of %2$d, usage will reset in %3$d days.', $quota['days'], 'ewww-image-optimizer' ),
-				$quota['consumed'],
-				$quota['licensed'],
-				$quota['days']
-			);
 		}
+		if ( ! $quota['licensed'] && ! $quota['consumed'] && ! $quota['days'] && ! $quota['metered'] ) {
+			return __( 'no credits remaining, please purchase more.', 'ewww-image-optimizer' );
+		}
+		return sprintf(
+			/* translators: 1: Number of image credits used 2: Number of image credits available 3: days until subscription renewal */
+			_n( 'used %1$d of %2$d, usage will reset in %3$d day.', 'used %1$d of %2$d, usage will reset in %3$d days.', $quota['days'], 'ewww-image-optimizer' ),
+			$quota['consumed'],
+			$quota['licensed'],
+			$quota['days']
+		);
 	}
+	return '';
 }
 
 /**
@@ -13236,6 +13242,7 @@ function ewww_image_optimizer_options( $network = 'singlesite' ) {
 		return;
 	endif;
 	$premium_hide = '';
+	$quota_info   = '';
 	if ( ewww_image_optimizer_get_option( 'ewww_image_optimizer_cloud_key' ) || ewww_image_optimizer_easy_active() ) {
 		$premium_hide = ' style="display:none"';
 	}
@@ -13280,21 +13287,26 @@ function ewww_image_optimizer_options( $network = 'singlesite' ) {
 								<?php esc_html_e( 'Remove API key', 'ewww-image-optimizer' ); ?>
 							</a>
 							<p>
-		<?php if ( false !== strpos( $verify_cloud, 'great' ) ) : ?>
-								<span style="color: #3eadc9; font-weight: bolder"><?php esc_html_e( 'Verified,', 'ewww-image-optimizer' ); ?> </span><?php echo wp_kses_post( ewww_image_optimizer_cloud_quota() ); ?>
-		<?php elseif ( apply_filters( 'ewwwio_whitelabel', false ) && false !== strpos( $verify_cloud, 'exceeded' ) ) : ?>
+		<?php if ( str_contains( $verify_cloud, 'great' ) ) : ?>
+			<?php $quota_info = ewww_image_optimizer_cloud_quota(); ?>
+			<?php if ( $quota_info ) : ?>
+								<span style="color: #3eadc9; font-weight: bolder"><?php esc_html_e( 'Verified', 'ewww-image-optimizer' ); ?></span> - <?php echo wp_kses_post( $quota_info ); ?>
+			<?php else : ?>
+								<span style="color: #3eadc9; font-weight: bolder"><?php esc_html_e( 'Verified', 'ewww-image-optimizer' ); ?></span><?php echo wp_kses_post( $quota_info ); ?>
+			<?php endif; ?>
+		<?php elseif ( apply_filters( 'ewwwio_whitelabel', false ) && str_contains( $verify_cloud, 'exceeded' ) ) : ?>
 								<span style="color: orange; font-weight: bolder"><?php esc_html_e( 'Out of credits', 'ewww-image-optimizer' ); ?></span>
-		<?php elseif ( false !== strpos( $verify_cloud, 'exceeded subkey' ) ) : ?>
+		<?php elseif ( str_contains( $verify_cloud, 'exceeded subkey' ) ) : ?>
 								<span style="color: orange; font-weight: bolder"><?php esc_html_e( 'Out of credits', 'ewww-image-optimizer' ); ?></span>					
-		<?php elseif ( false !== strpos( $verify_cloud, 'exceeded quota' ) ) : ?>
+		<?php elseif ( str_contains( $verify_cloud, 'exceeded quota' ) ) : ?>
 								<span style="color: orange; font-weight: bolder"><a href="https://docs.ewww.io/article/101-quotas-on-unlimited-plans" data-beacon-article="608ddf128996210f18bd95d3" target="_blank"><?php esc_html_e( 'Out of credits', 'ewww-image-optimizer' ); ?></a></span>
-		<?php elseif ( false !== strpos( $verify_cloud, 'exceeded' ) ) : ?>
+		<?php elseif ( str_contains( $verify_cloud, 'exceeded' ) ) : ?>
 								<span style="color: orange; font-weight: bolder"><?php esc_html_e( 'Out of credits', 'ewww-image-optimizer' ); ?></span> - <a href="https://ewww.io/buy-credits/" target="_blank"><?php esc_html_e( 'Purchase more', 'ewww-image-optimizer' ); ?></a>
 		<?php else : ?>
 								<span style="color: red; font-weight: bolder"><?php esc_html_e( 'Not Verified', 'ewww-image-optimizer' ); ?></span>
 		<?php endif; ?>
-		<?php if ( false !== strpos( $verify_cloud, 'great' ) ) : ?>
-			<?php if ( ! apply_filters( 'ewwwio_whitelabel', false ) ) : ?>
+		<?php if ( str_contains( $verify_cloud, 'great' ) ) : ?>
+			<?php if ( $quota_info && ! apply_filters( 'ewwwio_whitelabel', false ) ) : ?>
 								<a target="_blank" href="https://ewww.io/manage-keys/"><?php esc_html_e( 'View Usage', 'ewww-image-optimizer' ); ?></a>
 			<?php endif; ?>
 		<?php endif; ?>
